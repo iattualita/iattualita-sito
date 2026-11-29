@@ -48,10 +48,10 @@ async function scarica(giorno: string) {
   for (const l of lotti) {
     const base = { latitude: l.map((p) => p[2]).join(","), longitude: l.map((p) => p[3]).join(","), daily: DAILY, timezone: "Europe/Rome" };
     const [a, b, c] = await Promise.all([
-      om({ ...base, models: "italia_meteo_arpae_icon_2i", start_date: giorno, end_date: addDays(giorno, 2), hourly: "precipitation,freezing_level_height,cloud_cover,temperature_2m" }),
-      om({ ...base, models: "ecmwf_ifs025", start_date: giorno, end_date: addDays(giorno, 6), hourly: "precipitation,cloud_cover,temperature_2m" }),
+      om({ ...base, models: "italia_meteo_arpae_icon_2i", start_date: giorno, end_date: addDays(giorno, 2), hourly: "precipitation,freezing_level_height,temperature_2m,cloud_cover_low,cloud_cover_mid,cloud_cover_high" }),
+      om({ ...base, models: "ecmwf_ifs025", start_date: giorno, end_date: addDays(giorno, 6), hourly: "precipitation,temperature_2m,cloud_cover_low,cloud_cover_mid,cloud_cover_high" }),
       // solo nuvole e visibilita', per il consenso: AROME/ARPEGE di Meteo-France e ICON-EU del DWD
-      om({ latitude: base.latitude, longitude: base.longitude, timezone: "Europe/Rome", models: "meteofrance_seamless,icon_eu", start_date: giorno, end_date: addDays(giorno, 6), hourly: "cloud_cover,cloud_cover_low,visibility" }).catch(() => []),
+      om({ latitude: base.latitude, longitude: base.longitude, timezone: "Europe/Rome", models: "meteofrance_seamless,icon_eu", start_date: giorno, end_date: addDays(giorno, 6), hourly: "cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility" }).catch(() => []),
     ]);
     icon.push(...a); ecm.push(...b); extra.push(...c);
   }
@@ -80,6 +80,15 @@ function serieOra(H: Serie | undefined, chiave: string, ora: string) {
   const v = i >= 0 ? H?.[chiave]?.[i] : null;
   return typeof v === "number" ? v : null;
 }
+// Nubi "efficaci" (29/11/2026): a Genova i modelli davano coperto per soli cirri, con l'aeroporto
+// in CAVOK e il sole quasi pieno. Basse e medie coprono il sole e contano per intero, le alte (veli
+// sottili) per il 35%: copertura = 1 - (1-basse)(1-medie)(1-0,35*alte). Se mancano gli strati, il totale.
+function nuvEff(H: Serie | undefined, chiave: string, ora: string) {
+  const strato = (s: string) => serieOra(H, chiave.replace("cloud_cover", "cloud_cover_" + s), ora);
+  const l = strato("low"), m = strato("mid"), h = strato("high");
+  if (l == null && m == null && h == null) return serieOra(H, chiave, ora);
+  return 100 * (1 - (1 - (l ?? 0) / 100) * (1 - (m ?? 0) / 100) * (1 - 0.35 * (h ?? 0) / 100));
+}
 // Pioggia/pioviggine con meno di 1 mm in tutta la giornata (tracce, magari di notte) non fa
 // l'icona della pioggia: Napoli con 0,1 mm e il sole risultava "pioggia debole" (27/11/2026).
 // Per il giorno si contano solo le ore 6-24: la pioggia della notte prima non fa l'icona della giornata.
@@ -91,7 +100,7 @@ function codDiurno(cod: number | null, giorno: string, fonti: { H: Serie | undef
   const tot: number[] = [], basse: number[] = []; let oreNebbia = 0, conVis = 0;
   for (let h = 9; h <= 16; h++) {
     const ora = `${giorno}T${String(h).padStart(2, "0")}:00`;
-    const v = fonti.map((f) => serieOra(f.H, f.nuv, ora)).filter((x): x is number => x != null);
+    const v = fonti.map((f) => nuvEff(f.H, f.nuv, ora)).filter((x): x is number => x != null);
     const b = fonti.map((f) => (f.basse ? serieOra(f.H, f.basse, ora) : null)).filter((x): x is number => x != null);
     if (v.length) tot.push(mediana(v));
     if (b.length) basse.push(mediana(b));
@@ -116,7 +125,7 @@ function fasceDi(giorno: string, fonti: { H: Serie | undefined; nuv: string }[],
     const nuv: number[] = [];
     for (let h = h0; h <= h1; h++) {
       const ora = `${giorno}T${String(h).padStart(2, "0")}:00`;
-      const v = fonti.map((x) => serieOra(x.H, x.nuv, ora)).filter((x): x is number => x != null);
+      const v = fonti.map((x) => nuvEff(x.H, x.nuv, ora)).filter((x): x is number => x != null);
       if (v.length) nuv.push(mediana(v));
     }
     const mm = ore.slice(h0, h1 + 1).reduce((a: number, b) => a + (b ?? 0), 0);
@@ -134,7 +143,7 @@ function fasceDi(giorno: string, fonti: { H: Serie | undefined; nuv: string }[],
 function orarioDi(giorno: string, fonti: { H: Serie | undefined; nuv: string }[], ore: (number | null)[], Ht: Serie | undefined, Ht2: Serie | undefined, neve: number) {
   return Array.from({ length: 24 }, (_, h) => {
     const ora = `${giorno}T${String(h).padStart(2, "0")}:00`;
-    const v = fonti.map((x) => serieOra(x.H, x.nuv, ora)).filter((x): x is number => x != null);
+    const v = fonti.map((x) => nuvEff(x.H, x.nuv, ora)).filter((x): x is number => x != null);
     const mm = ore[h] ?? 0;
     const t = serieOra(Ht, "temperature_2m", ora) ?? serieOra(Ht2, "temperature_2m", ora);
     let cod: number | null;

@@ -141,10 +141,14 @@ const oraIt=()=>Number(new Intl.DateTimeFormat("it-IT",{timeZone:"Europe/Rome",h
 function Orario({p,giorno,orario}){
   const box=useRef(null);
   const oggi=giorno===oggiIt(), adesso=oggi?oraIt():-1;
+  // Nella colonna "Ora" vale cio' che si osserva davvero: se l'aeroporto della citta' ha un bollettino
+  // delle ultime 90 minuti, cielo e temperatura vengono da li' (come la fascia "Adesso" in alto).
+  const os=useOra();
+  const vero=adesso>=0?((os&&os.stazioni)||[]).find(st=>st.citta===p.nome&&!st.stima&&st.cod!=null&&Date.now()-Date.parse(st.quando)<90*60000):null;
   const mx=Math.max(1,...orario.map(x=>x.mm||0));
   useEffect(()=>{ const el=box.current; if(!el) return; const c=el.querySelector('[data-ora="'+(adesso>=0?adesso:6)+'"]'); if(c) el.scrollLeft=Math.max(0,c.offsetLeft-el.offsetLeft-8); },[p.nome,giorno]);
   return <div ref={box} role="list" aria-label={"Previsioni ora per ora a "+p.nome} style={{display:"flex",overflowX:"auto",gap:6,paddingBottom:6,scrollbarWidth:"thin"}}>
-    {orario.map(x=>{ const passata=oggi&&x.h<adesso, ora=x.h===adesso, notte=x.h<7||x.h>=17, piove=(x.mm||0)>=0.1;
+    {orario.map(x0=>{ const x=(vero&&x0.h===adesso)?{...x0,cod:vero.cod,t:vero.t!=null?Math.round(vero.t):x0.t}:x0; const passata=oggi&&x.h<adesso, ora=x.h===adesso, notte=x.h<7||x.h>=17, piove=(x.mm||0)>=0.1;
       return <div key={x.h} data-ora={x.h} role="listitem" title={String(x.h).padStart(2,"0")+":00 · "+(DESC[x.cod]||"")+(x.t!=null?", "+x.t+"°":"")+(piove?", "+virg(x.mm)+" mm":"")}
         style={{flex:"0 0 64px",display:"flex",flexDirection:"column",alignItems:"center",gap:6,padding:"10px 4px",borderRadius:12,background:ora?M.navy:M.bg,color:ora?"#fff":M.ink,opacity:passata?.45:1}}>
         <span style={{fontSize:13,fontWeight:700,color:ora?"#fff":M.gray}}>{ora?"Ora":String(x.h).padStart(2,"0")+":00"}</span>

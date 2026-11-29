@@ -11,8 +11,10 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const SU = Deno.env.get("SUPABASE_URL")!;
 const METEO_DATI = SU + "/functions/v1/meteo-dati";
-const DAILY = "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_gusts_10m_max,wind_direction_10m_dominant";
-const HOURLY = "precipitation,cloud_cover,temperature_2m";
+// 10 variabili in tutto (5+5): oltre le 10 Open-Meteo conta la chiamata come piu' di una.
+// Minima e massima si ricavano dalla temperatura ora per ora; il cielo dagli strati di nubi (vedi nuvEff).
+const DAILY = "weather_code,precipitation_sum,snowfall_sum,wind_gusts_10m_max,wind_direction_10m_dominant";
+const HOURLY = "precipitation,temperature_2m,cloud_cover_low,cloud_cover_mid,cloud_cover_high";
 const TETTO_RICHIESTE = 10000; // chiamate Open-Meteo al giorno per gli aggiornamenti a richiesta (~5.000 comuni)
 const LOTTO = 400, GRUPPO = 100;
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type, apikey, authorization", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -31,13 +33,21 @@ type Serie = { time?: string[]; [k: string]: any };
 const mediana = (v: number[]) => { const s = [...v].sort((a, b) => a - b); const n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
 const serieOra = (H: Serie | undefined, k: string, ora: string) => { const i = (H?.time ?? []).indexOf(ora); const v = i >= 0 ? H?.[k]?.[i] : null; return typeof v === "number" ? v : null; };
 const hh = (g: string, h: number) => `${g}T${String(h).padStart(2, "0")}:00`;
+// nubi efficaci: basse e medie per intero, alte (veli sottili) al 35%; senza strati, il totale
+const nuvEff = (H: Serie | undefined, ora: string) => {
+  const l = serieOra(H, "cloud_cover_low", ora), m = serieOra(H, "cloud_cover_mid", ora), h = serieOra(H, "cloud_cover_high", ora);
+  if (l == null && m == null && h == null) return serieOra(H, "cloud_cover", ora);
+  return 100 * (1 - (1 - (l ?? 0) / 100) * (1 - (m ?? 0) / 100) * (1 - 0.35 * (h ?? 0) / 100));
+};
+// minima e massima di un giorno dalla temperatura ora per ora (ICON-2I se c'e', altrimenti ECMWF)
+const estremi = (Hs: Serie[], g: string) => { for (const H of Hs) { const v = (H?.time ?? []).map((t: string, i: number) => (t.startsWith(g) ? H.temperature_2m?.[i] : null)).filter((x: any) => typeof x === "number"); if (v.length >= 20) return { min: Math.min(...v), max: Math.max(...v) }; } return { min: null, max: null }; };
 function codDiurno(cod: number | null, g: string, fonti: Serie[], mm: number | null) {
   const nebbia = cod === 45 || cod === 48;
   const pioggia = cod != null && ((cod >= 51 && cod <= 67) || (cod >= 80 && cod <= 82));
   const tracce = pioggia && mm != null && mm < 1;
   if (cod == null || (cod > 3 && !nebbia && !tracce)) return cod;
   const tot: number[] = [];
-  for (let h = 9; h <= 16; h++) { const v = fonti.map((H) => serieOra(H, "cloud_cover", hh(g, h))).filter((x): x is number => x != null); if (v.length) tot.push(mediana(v)); }
+  for (let h = 9; h <= 16; h++) { const v = fonti.map((H) => nuvEff(H, hh(g, h))).filter((x): x is number => x != null); if (v.length) tot.push(mediana(v)); }
   if (tot.length < 4) return tracce ? 3 : cod;
   const m = tot.reduce((a, b) => a + b, 0) / tot.length;
   if (nebbia && m >= 90) return cod; // senza visibilita' dei modelli: nebbia solo se e' grigio tutto il giorno
@@ -48,7 +58,7 @@ const FASCE: [string, number, number, number][] = [["mattina", 6, 11, 9], ["pome
 function fasceDi(g: string, fonti: Serie[], ore: (number | null)[], neve: number) {
   return FASCE.map(([f, h0, h1, hc]) => {
     const nuv: number[] = [];
-    for (let h = h0; h <= h1; h++) { const v = fonti.map((H) => serieOra(H, "cloud_cover", hh(g, h))).filter((x): x is number => x != null); if (v.length) nuv.push(mediana(v)); }
+    for (let h = h0; h <= h1; h++) { const v = fonti.map((H) => nuvEff(H, hh(g, h))).filter((x): x is number => x != null); if (v.length) nuv.push(mediana(v)); }
     const mm = ore.slice(h0, h1 + 1).reduce((a: number, b) => a + (b ?? 0), 0);
     const t = fonti.map((H) => serieOra(H, "temperature_2m", hh(g, hc))).find((x) => x != null) ?? null;
     let cod: number | null;
@@ -60,7 +70,7 @@ function fasceDi(g: string, fonti: Serie[], ore: (number | null)[], neve: number
 }
 function orarioDi(g: string, fonti: Serie[], ore: (number | null)[], neve: number) {
   return Array.from({ length: 24 }, (_, h) => {
-    const v = fonti.map((H) => serieOra(H, "cloud_cover", hh(g, h))).filter((x): x is number => x != null);
+    const v = fonti.map((H) => nuvEff(H, hh(g, h))).filter((x): x is number => x != null);
     const mm = ore[h] ?? 0;
     const t = fonti.map((H) => serieOra(H, "temperature_2m", hh(g, h))).find((x) => x != null) ?? null;
     let cod: number | null;
@@ -85,15 +95,15 @@ function calcola(A: any, E: any, g: string) {
   const neve = r1(pick("snowfall_sum")) ?? 0;
   // domani e dopodomani: valori di ICON-2I (come l'ora per ora), oltre ECMWF
   const pickD = (k: string, d: string, i: number) => { const j = (Da.time ?? []).indexOf(d); const v = j >= 0 ? Da[k]?.[j] : null; return v ?? De[k]?.[i]; };
-  const tend = (De.time ?? []).slice(1, 7).map((d: string, k: number) => ({ d, cod: codDiurno(pickD("weather_code", d, k + 1), d, [Ha, He], pickD("precipitation_sum", d, k + 1) ?? null), min: r0(pickD("temperature_2m_min", d, k + 1)), max: r0(pickD("temperature_2m_max", d, k + 1)), mm: r1(pickD("precipitation_sum", d, k + 1)), fasce: fasceDi(d, [Ha, He], oreDi(d), neveDi(d)) }));
+  const tend = (De.time ?? []).slice(1, 7).map((d: string, k: number) => ({ d, cod: codDiurno(pickD("weather_code", d, k + 1), d, [Ha, He], pickD("precipitation_sum", d, k + 1) ?? null), min: r0(estremi([Ha, He], d).min), max: r0(estremi([Ha, He], d).max), mm: r1(pickD("precipitation_sum", d, k + 1)), fasce: fasceDi(d, [Ha, He], oreDi(d), neveDi(d)) }));
   const orari = [1, 2].map((k) => { const d = addDays(g, k); return { d, orario: orarioDi(d, [Ha, He], oreDi(d), neveDi(d)) }; });
   return {
     giorno: g,
     cod: codDiurno(pick("weather_code"), g, [Ha, He], ore.length >= 24 ? ore.slice(6, 24).reduce((a: number, b) => a + (b ?? 0), 0) : pick("precipitation_sum")),
-    min: r1(pick("temperature_2m_min")), max: r1(pick("temperature_2m_max")), mm: r1(pick("precipitation_sum")) ?? 0, neve,
+    min: r1(estremi([Ha, He], g).min), max: r1(estremi([Ha, He], g).max), mm: r1(pick("precipitation_sum")) ?? 0, neve,
     raff: r0(pick("wind_gusts_10m_max")), dir: r0(pick("wind_direction_10m_dominant")),
     ore: ore.slice(0, 24).map((x) => r1(x ?? 0)), fasce: fasceDi(g, [Ha, He], ore, neve), orario: orarioDi(g, [Ha, He], ore, neve), orari, tend,
-    icon_ok: ia >= 0 && Da.temperature_2m_max?.[ia] != null,
+    icon_ok: ia >= 0 && Da.weather_code?.[ia] != null,
   };
 }
 
