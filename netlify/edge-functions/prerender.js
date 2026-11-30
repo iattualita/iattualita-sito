@@ -23,7 +23,7 @@
 // questa funzione lo chiede solo per il crawler verificato.
 
 import { METEO_REGIONI, regioneDaSlug, giornoDaUrl, urlDaGiorno, cittaDaSlug, urlCitta } from "../../shared/meteo-geo.js";
-import { slugify, SERIE_ALIAS, SOCIALS, STATIC_PAGES as PAGES, RUBRICHE, isRubrica, youtubeId, PRODUZIONI, mailtoProduzioni } from "../../shared/site-pages.js";
+import { slugify, SERIE_ALIAS, SOCIALS, STATIC_PAGES as PAGES, RUBRICHE, isRubrica, youtubeId, PRODUZIONI, mailtoProduzioni, fmtMigliaia } from "../../shared/site-pages.js";
 import { safeBody } from "../../shared/safe-body.js";
 import { paragrafiAnteprima } from "../../shared/anteprima.js";
 import { crawlerVerificato } from "../../shared/crawler.js";
@@ -673,7 +673,7 @@ ${p.faq.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join("")}
       /* senza numeri la pagina esce comunque, e React riprova */
     }
     const NOMI = { youtube: "YouTube", instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok" };
-    const fmt = (n) => Number(n).toLocaleString("it-IT");
+    const fmt = fmtMigliaia;
     const valide = righe.filter((r) => r.follower != null).sort((a, b) => b.follower - a.follower);
     const totale = valide.reduce((s, r) => s + Number(r.follower), 0);
     const u = SITE + "/numeri";
