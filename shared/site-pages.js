@@ -34,6 +34,17 @@ export function slugify(s) {
 
 // URL breve per le serie che meritano un indirizzo proprio; le altre vivono
 // su /serie/<slug>. Una serie ha sempre un solo URL: niente doppioni.
+// Numeri interi con il punto delle migliaia: 3780 -> "3.780".
+// Non si usa toLocaleString("it-IT"): per l'italiano i browser mettono il
+// punto solo da cinque cifre in su, quindi sulla pagina dei numeri usciva
+// "3780" accanto a "45.102". Qui il punto c'e' sempre, uguale su browser,
+// Node e edge function.
+export function fmtMigliaia(n) {
+  const v = Math.round(Number(n));
+  if (n == null || n === "" || !Number.isFinite(v)) return String(n);
+  return (v < 0 ? "-" : "") + String(Math.abs(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
 export const SERIE_ALIAS = { "Podcast": "/podcast", "TG": "/tg", "Meteo": "/meteo" };
 
 export function seriePath(s) {

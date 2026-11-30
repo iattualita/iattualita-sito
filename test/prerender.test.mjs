@@ -43,6 +43,7 @@ global.fetch = async (url, opts) => {
   if (u.includes("/numeri_social")) return ok([
     { piattaforma: "instagram", follower: 38652, visualizzazioni: 1600000, periodo: "ultimi 30 giorni", aggiornato_at: "2026-10-29T03:20:00Z" },
     { piattaforma: "tiktok", follower: 26150, visualizzazioni: null, periodo: null, aggiornato_at: "2026-10-28T10:00:00Z" },
+    { piattaforma: "facebook", follower: 3780, visualizzazioni: null, periodo: null, aggiornato_at: "2026-10-28T10:00:00Z" },
     { piattaforma: "youtube", follower: null, visualizzazioni: null, periodo: null, aggiornato_at: null }
   ]);
   if (u.includes("/site_info")) return ok([{ id: 1, email: "redazione@iattualita.it", phone: "+39 000", instagram: "https://instagram.com/iattualita" }]);
@@ -117,7 +118,8 @@ check("standard-editoriali: presunzione di innocenza nel testo servito",
 r = await chiedi("/numeri");
 h = await r.text();
 check("numeri: 200, totale e numeri per piattaforma nell'HTML",
-  r.status === 200 && h.includes("64.802 persone ci seguono") && h.includes("38.652 follower") && h.includes("1.600.000 visualizzazioni (ultimi 30 giorni)"), r.status);
+  r.status === 200 && h.includes("68.582 persone ci seguono") && h.includes("38.652 follower") && h.includes("1.600.000 visualizzazioni (ultimi 30 giorni)"), r.status);
+check("  ^ il punto delle migliaia c'e' anche sui numeri di quattro cifre", h.includes("3.780 follower") && !h.includes("3780"));
 check("  ^ la piattaforma senza dati non compare con un numero inventato", !h.includes("YouTube</strong>"));
 
 // ---- contatti e social ----

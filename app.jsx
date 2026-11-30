@@ -2,7 +2,7 @@
 // file solo, condiviso con le edge function: prima erano duplicati qui e in
 // prerender.js, e bastava aggiornarne uno per far vedere a Google una
 // versione diversa da quella del lettore.
-import { slugify, SERIE_ALIAS, seriePath, SOCIALS, STATIC_PAGES, RUBRICHE, isRubrica, PRODUZIONI, mailtoProduzioni } from "./shared/site-pages.js";
+import { slugify, SERIE_ALIAS, seriePath, SOCIALS, STATIC_PAGES, RUBRICHE, isRubrica, PRODUZIONI, mailtoProduzioni, fmtMigliaia } from "./shared/site-pages.js";
 import { paragrafiAnteprima } from "./shared/anteprima.js";
 import { MeteoPage, meteoRoute } from "./meteo.jsx";
 
@@ -1267,8 +1267,8 @@ async function apiSalvaNumero(token,piattaforma,campi){
   return a[0];
 }
 const NUMERI_ETICHETTA={youtube:"iscritti",instagram:"follower",facebook:"follower",tiktok:"follower"};
-const fmtNum=(n)=>{ try{ return Number(n).toLocaleString("it-IT"); }catch(e){ return String(n); } };
-const fmtGrande=(n)=>{ n=Number(n); if(n>=1e6) return (n/1e6).toLocaleString("it-IT",{maximumFractionDigits:1})+" mln"; if(n>=1e4) return Math.round(n/1e3).toLocaleString("it-IT")+"K"; return fmtNum(n); };
+const fmtNum=fmtMigliaia;
+const fmtGrande=(n)=>{ n=Number(n); if(n>=1e6) return (n/1e6).toLocaleString("it-IT",{maximumFractionDigits:1})+" mln"; if(n>=1e4) return fmtNum(Math.round(n/1e3))+"K"; return fmtNum(n); };
 
 function NumeriPage({info,pieno,token,note,onPage}){
   const [righe,setRighe]=useState(null);
