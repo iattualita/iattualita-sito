@@ -140,7 +140,8 @@ export const STATIC_PAGES = {
     intro:"Usiamo l'intelligenza artificiale come strumento di produzione. Le decisioni, però, restano umane. Come diciamo noi: l'IA è il volto, non il cervello.",
     blocks:[
       {h:"Cosa fa l'IA",p:["Il presentatore che vedi nei nostri video è un avatar generato con strumenti di IA, con voce sintetizzata. Serve a dare un volto e una voce riconoscibili ai contenuti."]},
-      {h:"Cosa resta umano",p:["La scelta delle notizie, la verifica dei fatti, la scrittura dei testi e la responsabilità editoriale sono di Lorenzo, direttore di Iattualità. Nessun contenuto viene pubblicato senza un controllo umano."]},
+      {h:"Cosa resta umano",p:["La scelta delle notizie e la responsabilità editoriale sono dei co-fondatori di Iattualità: nessun tema viene trattato se non l'ha scelto la redazione."]},
+      {h:"Gli articoli e le risposte scritti con l'IA",p:["Alcuni articoli del sito, firmati «Redazione IAttualità», sono scritti con l'intelligenza artificiale su temi scelti dalla redazione e passano da un controllo delle fonti prima di uscire: lo indichiamo in fondo a ogni articolo. Anche le risposte ai commenti sui nostri social sono scritte da agenti di intelligenza artificiale, con le stesse regole di verifica e imparzialità. Se troviamo un errore, o ce lo segnalate, lo correggiamo come spiegato nella pagina Rettifiche."]},
       {h:"Perché lo diciamo",p:["Crediamo che chi ci segue abbia diritto di sapere come è fatto ciò che guarda. La tecnologia cambia la forma, non il patto con il pubblico: informazione verificata con i dati e indipendente."]}
     ]
   },
