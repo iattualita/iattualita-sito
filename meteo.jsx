@@ -431,9 +431,10 @@ function Hub({riga,archivio,geo,onNav}){
 }
 
 // Archivio compatto (6/12/2026, Andre': "non lo farei come elenco, lo compatterei"):
-// riquadri piccoli in griglia, data a sinistra e titolo su due righe. Si vedono
-// 12 giorni (3x4 su computer, 2x6 su tablet, uno sotto l'altro sul telefono), gli altri dietro il pulsante.
-const ARCH_VISIBILI=12;
+// riquadri piccoli in griglia, data a sinistra e titolo su due righe (3 colonne su
+// computer, 2 su tablet, una sul telefono). Si vedono solo gli ultimi 3 giorni
+// (Andre', 6/12/2026: "ne bastano 3, non 12"), gli altri dietro il pulsante.
+const ARCH_VISIBILI=3;
 const GG3=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
 const MM3=["gen","feb","mar","apr","mag","giu","lug","ago","set","ott","nov","dic"];
 function Archivio({archivio,onNav}){
