@@ -98,8 +98,8 @@ function useScala(ref,base){
   return s;
 }
 
-function Link({href,onNav,style,children,title}){
-  return <a href={href} title={title} onClick={e=>{ if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0) return; e.preventDefault(); onNav(href); }} style={style}>{children}</a>;
+function Link({href,onNav,style,children,title,className}){
+  return <a href={href} title={title} className={className} onClick={e=>{ if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0) return; e.preventDefault(); onNav(href); }} style={style}>{children}</a>;
 }
 
 const h2 = {margin:0,fontFamily:"Anton",fontWeight:400,fontSize:"clamp(26px,4.2vw,36px)",color:M.navy,letterSpacing:.2};
@@ -425,15 +425,40 @@ function Hub({riga,archivio,geo,onNav}){
       </div>
     </section>}
 
-    {archivio.length>0&&<section style={{display:"flex",flexDirection:"column",gap:14,maxWidth:720}}>
-      <h2 style={{...h2,fontSize:30}}>Archivio dei giorni</h2>
-      {archivio.slice(0,14).map(a=><Link key={a.giorno} href={urlDaGiorno(a.giorno)} onNav={onNav} style={{...card,padding:"14px 20px",textDecoration:"none",color:M.ink,display:"flex",flexDirection:"column",gap:2}}>
-        <span style={{fontSize:14,color:M.gray}}>{cap(dataLunga(a.giorno))}</span>
-        <span style={{fontSize:18,fontWeight:600}}>{a.titolo||("Il meteo di "+dataLunga(a.giorno))}</span>
-      </Link>)}
-    </section>}
+    <Archivio archivio={archivio} onNav={onNav}/>
     <Fonti riga={riga}/>
   </React.Fragment>;
+}
+
+// Archivio compatto (6/12/2026, Andre': "non lo farei come elenco, lo compatterei"):
+// riquadri piccoli in griglia, data a sinistra e titolo su due righe. Si vedono
+// 12 giorni (3x4 su computer, 2x6 su tablet, uno sotto l'altro sul telefono), gli altri dietro il pulsante.
+const ARCH_VISIBILI=12;
+const GG3=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
+const MM3=["gen","feb","mar","apr","mag","giu","lug","ago","set","ott","nov","dic"];
+function Archivio({archivio,onNav}){
+  const [tutti,setTutti]=useState(false);
+  const oggi=oggiIt();
+  if(!archivio.length) return null;
+  const lista=tutti?archivio:archivio.slice(0,ARCH_VISIBILI);
+  const altri=archivio.length-ARCH_VISIBILI;
+  return <section style={{display:"flex",flexDirection:"column",gap:16}}>
+    <style>{".ia-arch{transition:box-shadow .15s,transform .15s}.ia-arch:hover{box-shadow:0 4px 14px rgba(22,36,63,.12);transform:translateY(-1px)}"}</style>
+    <Intestazione titolo="Archivio dei giorni" sotto="Le previsioni del mattino, giorno per giorno"/>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(300px,1fr))",gap:10}}>
+      {lista.map(a=>{ const d=dt(a.giorno), eOggi=a.giorno===oggi;
+        const t=a.titolo||("Il meteo di "+dataLunga(a.giorno));
+        return <Link key={a.giorno} href={urlDaGiorno(a.giorno)} onNav={onNav} title={cap(dataLunga(a.giorno))+": "+t} className="ia-arch" style={{background:"#fff",borderRadius:12,padding:"8px 12px 8px 8px",textDecoration:"none",color:M.ink,display:"flex",alignItems:"center",gap:12,minHeight:64,boxSizing:"border-box"}}>
+          <span style={{width:50,flexShrink:0,alignSelf:"stretch",borderRadius:9,background:eOggi?M.blue:M.bg,color:eOggi?"#fff":M.navy,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"4px 0"}}>
+            <span style={{fontSize:11,fontWeight:700,letterSpacing:".06em",textTransform:"uppercase",opacity:eOggi?1:.7}}>{eOggi?"Oggi":GG3[d.getDay()]}</span>
+            <span style={{fontFamily:"Anton",fontSize:24,lineHeight:1.05}}>{d.getDate()}</span>
+            <span style={{fontSize:11,fontWeight:600,opacity:eOggi?1:.7}}>{MM3[d.getMonth()]}</span>
+          </span>
+          <span style={{fontSize:15,fontWeight:600,lineHeight:1.3,display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{t}</span>
+        </Link>; })}
+    </div>
+    {altri>0&&<div><button onClick={()=>setTutti(v=>!v)} style={pill(false,M.navy)}>{tutti?"Mostra meno":"Altri "+altri+" giorni"}</button></div>}
+  </section>;
 }
 
 // ---------- /meteo/gg-mm-aa ----------
