@@ -17,6 +17,7 @@ const DA_PUBBLICARE = [
   "index.html",
   "app.js",
   "metricool.js",     // statistiche Metricool (fuori da index.html per la CSP)
+  "statistiche.js",   // esclude dalle statistiche i dispositivi della redazione
   "_headers",
   "robots.txt",
   "llms.txt",

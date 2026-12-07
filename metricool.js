@@ -7,6 +7,8 @@
 // un file invece che inline perche' la Content-Security-Policy in _headers
 // blocca gli script inline. L'hash identifica il brand "iattualita".
 (function () {
+  // Dispositivi della redazione: niente statistiche (vedi statistiche.js).
+  try { if (window.localStorage.getItem("umami.disabled")) return; } catch (e) {}
   var s = document.createElement("script");
   s.src = "https://tracker.metricool.com/resources/be.js";
   s.async = true;
