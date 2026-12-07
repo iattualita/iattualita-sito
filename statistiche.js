@@ -5,7 +5,7 @@
 //
 //   iattualita.it/?nonContarmi  -> da questo browser le visite non si contano piu'
 //   iattualita.it/?contami      -> si torna a contarle
-//   chi apre la redazione (?admin) viene escluso da solo
+//   chi apre la redazione (?admin) o ci e' gia' dentro viene escluso da solo
 //
 // L'interruttore e' quello previsto da Umami: la voce "umami.disabled" nella
 // memoria del browser (umami.is/docs/exclude-my-own-visits). metricool.js
@@ -23,6 +23,9 @@
   var accendi = /[?&#]contami(?![a-z0-9])/.test(q);
   // Stesso controllo di app.jsx per il lucchetto della redazione.
   var redazione = q.indexOf("admin") >= 0;
+  // Anche chi e' gia' dentro la redazione (sessione aperta in questa scheda,
+  // SESSION_KEY di app.jsx) e gira per le pagine senza ?admin nell'indirizzo.
+  try { if (window.sessionStorage.getItem("iatt_redazione_sessione")) redazione = true; } catch (e) {}
   try {
     if (accendi) window.localStorage.removeItem(CHIAVE);
     else if (spegni || redazione) window.localStorage.setItem(CHIAVE, "1");
