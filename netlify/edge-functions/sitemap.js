@@ -2,7 +2,7 @@
 // Sitemap dinamica: le categorie vengono lette dal database, non da una lista fissa.
 // Aggiungendo una nuova categoria alle news, la sitemap si aggiorna da sola.
 
-import { seriePath, slugify, STATIC_PAGES } from "../../shared/site-pages.js";
+import { seriePath, slugify, STATIC_PAGES, AUTORI, autoreDaFirma, autorePath } from "../../shared/site-pages.js";
 import { METEO_REGIONI, urlDaGiorno, urlCitta, cittaSlug } from "../../shared/meteo-geo.js";
 
 const SUPABASE_URL = "https://wzkshpgakvasqwrrgkgd.supabase.co";
@@ -43,7 +43,7 @@ export default async function handler(request) {
   try {
     const res = await fetch(
       SUPABASE_URL +
-        "/rest/v1/news?select=id,title,category,serie,date,created_at&order=date.desc.nullslast,created_at.desc",
+        "/rest/v1/news?select=id,title,category,serie,date,created_at,author_name&order=date.desc.nullslast,created_at.desc",
       { headers: { apikey: SUPABASE_KEY } }
     );
     if (res.ok) news = await res.json();
@@ -73,6 +73,12 @@ export default async function handler(request) {
   urls.push({ loc: SITE + "/numeri", changefreq: "weekly", priority: "0.5" });
   // La vetrina dei servizi di produzione video per altre testate.
   urls.push({ loc: SITE + "/produzioni", changefreq: "monthly", priority: "0.5" });
+  // Le pagine degli autori che hanno almeno un articolo: la firma di ogni
+  // articolo porta li', e Google News le usa per sapere chi scrive.
+  const autori = new Set(news.map((n) => autoreDaFirma(n.author_name)).filter(Boolean));
+  for (const k of Object.keys(AUTORI)) {
+    if (autori.has(k)) urls.push({ loc: SITE + autorePath(k), changefreq: "weekly", priority: "0.5" });
+  }
 
   // Pagine argomento — dedotte dalle categorie realmente presenti in archivio
   const cats = [...new Set(news.map((n) => n.category).filter(Boolean))].sort((a, b) =>

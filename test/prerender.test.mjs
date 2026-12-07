@@ -114,6 +114,22 @@ h = await r.text();
 check("standard-editoriali: presunzione di innocenza nel testo servito",
   r.status === 200 && h.includes("Presunzione di innocenza"));
 
+// ---- autori: la firma porta alla pagina di chi scrive ----
+r = await chiedi("/chi-siamo");
+h = await r.text();
+check("chi-siamo: i fondatori con nome e link alle loro pagine, Lorenzo non e' il direttore",
+  h.includes("Andrè Renzuto Iodice") && h.includes('href="/autore/andre-renzuto-iodice"') && h.includes('href="/autore/nicola-ferrone"') && !h.includes("responsabilità editoriale di Iattualità sono di Lorenzo"));
+r = await chiedi("/autore/redazione");
+h = await r.text();
+check("autore: 200, ProfilePage e articoli della firma (la vecchia firma Lorenzo porta alla Redazione)",
+  r.status === 200 && h.includes('"@type":"ProfilePage"') && h.includes("Redazione IAttualità") && h.includes('href="/articolo/42/titolo-dell-articolo"'), r.status);
+r = await chiedi("/autore/andre-renzuto-iodice");
+h = await r.text();
+check("autore senza articoli nell'archivio: 200 con la scheda, senza elenco vuoto",
+  r.status === 200 && h.includes('"@type":"Person"') && h.includes("Co-fondatore ed editore") && !h.includes("Gli articoli</h2>"), r.status);
+r = await chiedi("/autore/lorenzo");
+check("autore che non esiste: 404 vero", r.status === 404, r.status);
+
 // ---- i nostri numeri ----
 r = await chiedi("/numeri");
 h = await r.text();
@@ -149,6 +165,8 @@ h = await r.text();
 check("articolo: 200, anteprima iniettata e JSON-LD NewsArticle",
   r.status === 200 && h.includes("Inizio dell&#39;articolo") && h.includes('"@type":"NewsArticle"'), r.status);
 check("  ^ il testo integrale NON c'e'", !h.includes("TESTO-RISERVATO") && !h.includes("Corpo con un"));
+check("  ^ la firma porta alla pagina dell'autore, anche nel JSON-LD",
+  h.includes('href="/autore/redazione" rel="author"') && h.includes('"author":{"@type":"Organization","name":"Redazione IAttualità","url":"https://iattualita.it/autore/redazione"}'));
 check("  ^ c'e' il blocco 'continua a leggere' con la classe .paywall",
   h.includes('class="paywall"') && h.includes("Continua a leggere"));
 check("  ^ l'anteprima si chiude su una parola intera, con i puntini",
@@ -268,6 +286,8 @@ const xml = await (await sitemap()).text();
 for (const p of ["/chi-siamo", "/standard-editoriali", "/rettifiche", "/trasparenza-ia", "/privacy", "/contatti", "/social", "/newsletter", "/archivio", "/numeri", "/produzioni"]) {
   check("sitemap contiene " + p, xml.includes("<loc>https://iattualita.it" + p + "</loc>"));
 }
+check("sitemap: la pagina dell'autore con articoli c'e', quella senza no",
+  xml.includes("<loc>https://iattualita.it/autore/redazione</loc>") && !xml.includes("/autore/nicola-ferrone"));
 check("sitemap: l'articolo ha lo stesso slug del link in home",
   xml.includes("<loc>https://iattualita.it/articolo/42/titolo-dell-articolo</loc>"),
   xml.match(/articolo\/42\/[a-z-]+/));

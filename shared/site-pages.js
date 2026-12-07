@@ -104,6 +104,66 @@ export const SOCIALS = [
   { k: "threads", n: "Threads", col: "#000000", ic: "th" }
 ];
 
+// ====== AUTORI ======
+// Chi firma gli articoli. Google News chiede firme chiare che portino a una
+// pagina con le informazioni su chi scrive: ogni firma riconosciuta diventa un
+// link a /autore/<slug>, con la scheda qui sotto e l'elenco dei suoi articoli.
+// La scheda e' la stessa per il lettore (app.jsx) e per il crawler
+// (prerender.js); la sitemap elenca le pagine degli autori che hanno articoli.
+//
+// tipo: "Person" per le persone, "Organization" per la redazione (gli articoli
+// scritti con l'IA). Lorenzo e' il presentatore virtuale dei video, non un
+// autore: le vecchie firme "Lorenzo" portano alla Redazione.
+export const AUTORI = {
+  "andre-renzuto-iodice": {
+    nome: "Andrè Renzuto Iodice",
+    ruolo: "Co-fondatore ed editore",
+    tipo: "Person",
+    bio: [
+      "Andrè Renzuto Iodice è co-fondatore ed editore di Iattualità. Sceglie le notizie, rivede i testi prima che escano e ha la responsabilità editoriale di ciò che pubblichiamo.",
+      "Ha una laurea magistrale in Economia e circa dieci anni di esperienza come imprenditore. Su Iattualità firma come redattore."
+    ]
+  },
+  "nicola-ferrone": {
+    nome: "Nicola Ferrone",
+    ruolo: "Co-fondatore",
+    tipo: "Person",
+    bio: ["Nicola Ferrone è co-fondatore di Iattualità e ha seguito il progetto fin dal primo giorno."]
+  },
+  "francesco-fravolini": {
+    nome: "Francesco Fravolini",
+    ruolo: "Giornalista",
+    tipo: "Person",
+    bio: ["Francesco Fravolini è un giornalista iscritto all'Ordine. Collabora con Iattualità dall'ottobre 2026."]
+  },
+  "redazione": {
+    nome: "Redazione IAttualità",
+    ruolo: "Articoli scritti con l'intelligenza artificiale",
+    tipo: "Organization",
+    bio: [
+      "Gli articoli firmati Redazione IAttualità sono scritti con l'intelligenza artificiale su temi scelti dalla redazione e passano da un controllo delle fonti prima di uscire. Tra questi ci sono i testi completi del TG e del meteo.",
+      "La responsabilità editoriale resta di Andrè Renzuto Iodice, editore di Iattualità. Come usiamo l'IA lo spieghiamo nella pagina Trasparenza sull'IA."
+    ]
+  }
+};
+
+export function autorePath(slug) {
+  return "/autore/" + slug;
+}
+
+// Dalla firma scritta nell'articolo allo slug dell'autore, oppure null.
+// Riconosce le varianti nate scrivendo la firma a mano: maiuscole, accento o
+// apostrofo («Andre'»), spazi in piu', un «Di» davanti, una lettera mancante.
+export function autoreDaFirma(firma) {
+  let s = slugify(firma || "");
+  if (!firma || s === "articolo") return null;
+  s = s.replace(/^di-/, "");
+  if (AUTORI[s]) return s;
+  if (s.indexOf("andre-renzuto") === 0) return "andre-renzuto-iodice";
+  if (s === "lorenzo" || s.indexOf("redazione") === 0) return "redazione";
+  return null;
+}
+
 // Le pagine istituzionali. Sono quelle da cui Google News valuta la testata:
 // chi firma, con quali regole, come si correggono gli errori, come si usa
 // l'IA. Modificarle qui le aggiorna ovunque.
@@ -112,9 +172,12 @@ export const STATIC_PAGES = {
     intro:"Iattualità è un progetto di informazione indipendente. Raccontiamo attualità, geopolitica, inchieste ed economia con un metodo semplice: verificare con i dati e lasciare il giudizio a chi legge.",
     blocks:[
       {h:"La nostra missione",p:["Viviamo in un'epoca di informazione veloce e spesso urlata. Noi proviamo a fare il contrario: controllare prima di pubblicare, distinguere i fatti dalle opinioni e restare fuori dagli schieramenti. Mostriamo ciò che è documentato; le conclusioni le trai tu."]},
-      {h:"Chi c'è dietro",p:["La direzione e la responsabilità editoriale di Iattualità sono di Lorenzo, che coordina le scelte editoriali, la verifica delle fonti e la produzione dei contenuti. Dietro ogni pubblicazione c'è una persona reale che se ne assume la responsabilità."]},
+      {h:"Chi c'è dietro",p:["Iattualità è stata fondata da Andrè Renzuto Iodice e Nicola Ferrone. Andrè Renzuto Iodice è l'editore: sceglie le notizie, rivede i testi e ha la responsabilità editoriale di ciò che pubblichiamo. Nicola Ferrone è co-fondatore."],
+        links:[{href:"/autore/andre-renzuto-iodice",label:"Andrè Renzuto Iodice"},{href:"/autore/nicola-ferrone",label:"Nicola Ferrone"}]},
+      {h:"Chi firma gli articoli",p:["Ogni articolo porta la firma di chi l'ha scritto, con la sua pagina e l'elenco dei suoi pezzi. Gli articoli firmati «Redazione IAttualità» sono scritti con l'intelligenza artificiale su temi scelti da noi e passano da un controllo delle fonti prima di uscire."],
+        links:[{href:"/autore/redazione",label:"Redazione IAttualità"}]},
       {h:"Come lavoriamo",p:["Seguiamo regole precise su verifica, imparzialità e rispetto delle persone: le trovi nella pagina Standard editoriali. Quando commettiamo un errore lo correggiamo in modo trasparente, come spiegato nella pagina Rettifiche."]},
-      {h:"Il presentatore in IA",p:["Il volto e la voce dei nostri video sono generati con strumenti di intelligenza artificiale, ma le decisioni editoriali restano umane. Lo raccontiamo per intero nella pagina Trasparenza sull'IA: l'IA è il volto, non il cervello."]}
+      {h:"Lorenzo, il presentatore in IA",p:["Lorenzo, il volto e la voce dei nostri video, è un presentatore virtuale creato con strumenti di intelligenza artificiale: non è una persona e non dirige Iattualità. Le decisioni editoriali restano umane. Lo raccontiamo per intero nella pagina Trasparenza sull'IA: l'IA è il volto, non il cervello."]}
     ]
   },
   "standard-editoriali":{ title:"Standard editoriali · Iattualità", desc:"Le regole che Iattualità segue prima di pubblicare: verifica con i dati, separazione tra fatti e opinioni, presunzione di innocenza, imparzialità.", h1:"Standard editoriali",
@@ -139,7 +202,7 @@ export const STATIC_PAGES = {
   "trasparenza-ia":{ title:"Trasparenza sull'IA · Iattualità", desc:"Iattualità usa un avatar e una voce generati con l'intelligenza artificiale, ma le decisioni editoriali restano umane. L'IA è il volto, non il cervello.", h1:"Trasparenza sull'intelligenza artificiale",
     intro:"Usiamo l'intelligenza artificiale come strumento di produzione. Le decisioni, però, restano umane. Come diciamo noi: l'IA è il volto, non il cervello.",
     blocks:[
-      {h:"Cosa fa l'IA",p:["Il presentatore che vedi nei nostri video è un avatar generato con strumenti di IA, con voce sintetizzata. Serve a dare un volto e una voce riconoscibili ai contenuti."]},
+      {h:"Cosa fa l'IA",p:["Il presentatore che vedi nei nostri video, Lorenzo, è un avatar generato con strumenti di IA, con voce sintetizzata. È un personaggio virtuale, non una persona, e non è il direttore della testata: serve a dare un volto e una voce riconoscibili ai contenuti."]},
       {h:"Cosa resta umano",p:["La scelta delle notizie e la responsabilità editoriale sono dei co-fondatori di Iattualità: nessun tema viene trattato se non l'ha scelto la redazione."]},
       {h:"Gli articoli e le risposte scritti con l'IA",p:["Alcuni articoli del sito, firmati «Redazione IAttualità», sono scritti con l'intelligenza artificiale su temi scelti dalla redazione e passano da un controllo delle fonti prima di uscire: lo indichiamo in fondo a ogni articolo. Anche le risposte ai commenti sui nostri social sono scritte da agenti di intelligenza artificiale, con le stesse regole di verifica e imparzialità. Se troviamo un errore, o ce lo segnalate, lo correggiamo come spiegato nella pagina Rettifiche."]},
       {h:"Perché lo diciamo",p:["Crediamo che chi ci segue abbia diritto di sapere come è fatto ciò che guarda. La tecnologia cambia la forma, non il patto con il pubblico: informazione verificata con i dati e indipendente."]}
@@ -148,7 +211,7 @@ export const STATIC_PAGES = {
   "privacy":{ title:"Privacy policy · Iattualità", desc:"Come Iattualità tratta i dati personali di chi si registra per leggere gli articoli, si iscrive alla newsletter, scrive dai contatti o naviga il sito. Informativa ai sensi del GDPR.", h1:"Privacy policy",
     intro:"Questa pagina spiega quali dati personali raccogliamo, perché, per quanto tempo li conserviamo e quali diritti hai. La aggiorniamo quando cambiano gli strumenti che usiamo.",
     blocks:[
-      {h:"Contitolari del trattamento",p:["Iattualità è gestita da André Renzuto Iodice e Nicola Ferrone, che determinano insieme finalità e modalità del trattamento e ne sono pertanto contitolari ai sensi dell'art. 26 del Regolamento (UE) 2016/679. Puoi rivolgere a entrambi qualsiasi richiesta relativa ai tuoi dati scrivendo a redazione@iattualita.it, punto di contatto unico per gli interessati.","Recapito di riferimento: redazione@iattualita.it."]},
+      {h:"Contitolari del trattamento",p:["Iattualità è gestita da Andrè Renzuto Iodice e Nicola Ferrone, che determinano insieme finalità e modalità del trattamento e ne sono pertanto contitolari ai sensi dell'art. 26 del Regolamento (UE) 2016/679. Puoi rivolgere a entrambi qualsiasi richiesta relativa ai tuoi dati scrivendo a redazione@iattualita.it, punto di contatto unico per gli interessati.","Recapito di riferimento: redazione@iattualita.it."]},
       {h:"Quali dati raccogliamo",p:["Account di lettura: per leggere gli articoli interi ti registri con il tuo indirizzo email. Raccogliamo l'indirizzo, la data di registrazione e quella dell'ultimo accesso. Non usiamo password: a ogni accesso ti mandiamo un codice di 6 cifre, che conserviamo solo in forma cifrata e per 30 minuti al massimo.","Newsletter: quando ti iscrivi raccogliamo il tuo indirizzo email e la data di iscrizione e di conferma. Non chiediamo altri dati.","Contatti: se ci scrivi tramite il modulo di contatto, raccogliamo i dati che inserisci (nome, email, oggetto, messaggio) per poterti rispondere.","Navigazione: raccogliamo statistiche di visita in forma aggregata e anonima, senza cookie e senza identificarti."]},
       {h:"Perché li usiamo e con quale base giuridica",p:["Account di lettura: per farti accedere agli articoli. La lettura degli articoli interi è riservata agli iscritti alla newsletter settimanale, ed è indicato chiaramente nel modulo prima che tu invii la tua email: chiedendo il codice di accesso ti iscrivi alla newsletter. La base giuridica è il tuo consenso, che confermi inserendo il codice ricevuto all'indirizzo indicato e che puoi revocare in ogni momento con il link di disiscrizione presente in ogni email. Se ti disiscrivi gli articoli tornano visibili in anteprima, e puoi iscriverti di nuovo quando vuoi. Senza iscrizione restano comunque liberi le anteprime di tutti gli articoli e le rubriche come il TG e il meteo.","Newsletter: per inviarti i nostri aggiornamenti. La base giuridica è il tuo consenso, che presti confermando l'iscrizione con il doppio opt-in e che puoi revocare in ogni momento.","Contatti: per rispondere alla tua richiesta. La base giuridica è il riscontro alla tua richiesta e il nostro legittimo interesse a gestire le comunicazioni.","Statistiche: per capire quali contenuti funzionano, in forma anonima. La base giuridica è il legittimo interesse a migliorare il sito, senza profilazione."]},
       {h:"Newsletter e doppio consenso",p:["Usiamo il doppio opt-in: dopo l'iscrizione ti inviamo un'email, e sei iscritto solo se clicchi il link di conferma o inserisci sul sito il codice che contiene. In entrambi i casi dimostri che l'indirizzo è tuo. Ogni email contiene un link di disiscrizione immediato. I link agli articoli dentro la newsletter sono personali: ti fanno entrare sul sito senza codice, valgono 60 giorni e smettono di funzionare se ti disiscrivi. Per l'invio ci appoggiamo a Brevo (Sendinblue), che tratta il tuo indirizzo come responsabile per nostro conto."]},
