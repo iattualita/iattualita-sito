@@ -1057,6 +1057,7 @@ export const config = {
   excludedPath: [
     "/app.js",
     "/metricool.js", // statistiche Metricool, caricato da index.html
+    "/statistiche.js", // esclude dalle statistiche i dispositivi della redazione, caricato da index.html
     "/vendor/*",
     "/favicon.ico",
     "/favicon-192.png",

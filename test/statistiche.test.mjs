@@ -10,7 +10,7 @@ const STAT = fs.readFileSync(new URL("../statistiche.js", import.meta.url), "utf
 const METR = fs.readFileSync(new URL("../metricool.js", import.meta.url), "utf8");
 const HTML = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
-function ambiente(search, hash, iniziale, memoriaRotta) {
+function ambiente(search, hash, iniziale, memoriaRotta, sessione) {
   const mem = { ...(iniziale || {}) };
   const aggiunti = [];
   const localStorage = memoriaRotta
@@ -23,7 +23,9 @@ function ambiente(search, hash, iniziale, memoriaRotta) {
     createElement: nodo,
     addEventListener() {}
   };
-  const window = { location: { search: search || "", hash: hash || "" }, localStorage };
+  const ses = { ...(sessione || {}) };
+  const sessionStorage = { getItem: (k) => (k in ses ? ses[k] : null) };
+  const window = { location: { search: search || "", hash: hash || "" }, localStorage, sessionStorage };
   return { mem, aggiunti, ctx: vm.createContext({ window, document, setTimeout: () => 0 }) };
 }
 const gira = (codice, a) => { vm.runInContext(codice, a.ctx); return a; };
@@ -40,6 +42,12 @@ check("?nonContarmi insieme alla coda UTM: vale lo stesso", a.mem["umami.disable
 
 a = gira(STAT, ambiente("?admin", ""));
 check("?admin (redazione): escluso da solo, senza avviso", a.mem["umami.disabled"] === "1" && a.aggiunti.length === 0);
+
+const APP = fs.readFileSync(new URL("../app.jsx", import.meta.url), "utf8");
+const SESSION_KEY = (APP.match(/const SESSION_KEY ?= ?"([^"]+)"/) || [])[1];
+check("la chiave della sessione di redazione e' la stessa di app.jsx", !!SESSION_KEY && STAT.includes('"' + SESSION_KEY + '"'), SESSION_KEY);
+a = gira(STAT, ambiente("", "", null, false, { [SESSION_KEY]: "{}" }));
+check("gia' dentro la redazione, pagina senza ?admin: escluso lo stesso", a.mem["umami.disabled"] === "1" && a.aggiunti.length === 0, a.mem);
 
 a = gira(STAT, ambiente("?contami", "", { "umami.disabled": "1" }));
 check("?contami: si torna a contare", !("umami.disabled" in a.mem) && a.aggiunti.length === 1 && /tornano/.test(a.aggiunti[0].textContent), a.mem);
