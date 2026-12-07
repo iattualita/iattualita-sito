@@ -128,7 +128,7 @@ export const AUTORI = {
     nome: "Nicola Ferrone",
     ruolo: "Co-fondatore",
     tipo: "Person",
-    bio: ["Nicola Ferrone è co-fondatore di Iattualità e ha seguito il progetto fin dal primo giorno."]
+    bio: ["Nicola Ferrone è co-fondatore di Iattualità e ha seguito il progetto fin dal primo giorno. Ha una laurea magistrale in Computer Science."]
   },
   "francesco-fravolini": {
     nome: "Francesco Fravolini",
