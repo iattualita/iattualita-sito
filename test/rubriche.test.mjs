@@ -40,7 +40,7 @@ global.fetch = async (url) => {
   // Testo integrale: prerender (select=body,summary) e articolo-completo (con serie)
   if (u.includes("select=body,summary") || u.includes("select=id,body,summary")) return ok(TESTI[id] ? [TESTI[id]] : []);
   if (id) return ok(id === TG_ID ? [TG] : id === ART_ID ? [ARTICOLO] : []);
-  if (u.includes("meteo_comuni")) return ok(u.includes("slug=eq.maddaloni") ? [{ nome: "Maddaloni", prov: "CE", capoluogo: false, dati: { cod: 0, min: 9, max: 16, mm: 0, fasce: [] } }] : []);
+  if (u.includes("meteo_comuni")) return ok(u.includes("slug=eq.maddaloni") ? [{ nome: "Maddaloni", prov: "CE", capoluogo: false, dati: { giorno: "2026-12-07", cod: 0, min: 9, max: 16, mm: 0, raff: 41, neve: 0, fasce: [], tend: [{ d: "2026-12-07", cod: 0, min: 9, max: 16, mm: 0 }, { d: "2026-12-08", cod: 63, min: 8, max: 13, mm: 6.4 }, { d: "2026-12-09", cod: 2, min: 7, max: 14, mm: 0 }] } }] : []);
   if (u.includes("meteo_giorni")) return ok(u.includes("giorno=eq.2026-11-27") || u.includes("order=giorno.desc") ? [METEO] : []);
   if (u.includes("serie=not.is.null")) return ok([{ id: TG_ID, title: TG.title, subtitle: TG.subtitle, serie: "TG" }]);
   if (u.includes("/news")) return ok([TG, ARTICOLO]);
@@ -130,6 +130,8 @@ check("/meteo/abruzzo/l-aquila: 200 (slug con apostrofo)", r.status === 200, r.s
 r = await chiedi("/meteo/campania/maddaloni");
 h = await r.text();
 check("/meteo/campania/maddaloni: 200, pagina del comune", r.status === 200 && h.includes("Meteo Maddaloni oggi") && h.includes("massima 16°") && h.includes("(CE)"), r.status);
+check("  ^ i prossimi giorni nell'HTML, dal giorno dopo (non ripete oggi)", h.includes("Meteo Maddaloni nei prossimi giorni") && h.includes("Martedì 8 dicembre") && h.includes("pioggia, minima 8°, massima 13°, 6,4 mm di pioggia") && h.includes("Mercoledì 9 dicembre") && !h.includes("Lunedì 7 dicembre"));
+check("  ^ raffiche di vento e link alle città della regione", h.includes("Raffiche di vento fino a 41 km/h") && h.includes('href="/meteo/campania/napoli"') && h.includes('href="/meteo/campania"'));
 r = await chiedi("/meteo/campania/paese-inventato");
 check("/meteo/<regione>/<comune inesistente>: 404", r.status === 404, r.status);
 r = await chiedi("/meteo/atlantide");

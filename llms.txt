@@ -1,6 +1,6 @@
 # Iattualità
 
-> Testata di informazione indipendente in lingua italiana. Attualità, geopolitica, cronaca, economia e inchieste verificate con i dati. Direzione editoriale di Lorenzo. Il presentatore dei video è un avatar generato con l'intelligenza artificiale; le decisioni editoriali sono umane.
+> Testata di informazione indipendente in lingua italiana. Attualità, geopolitica, cronaca, economia e inchieste verificate con i dati. Fondata da Andrè Renzuto Iodice (editore, responsabile editoriale) e Nicola Ferrone. Il presentatore dei video, Lorenzo, è un avatar generato con l'intelligenza artificiale; le decisioni editoriali sono umane. Gli articoli firmati «Redazione IAttualità» sono scritti con l'IA e controllati prima di uscire.
 
 ## Come leggere il sito
 
@@ -11,7 +11,7 @@
 - [Feed RSS](https://iattualita.it/rss.xml): aggiornamenti in formato RSS.
 - [Sitemap](https://iattualita.it/sitemap.xml) e [sitemap Google News](https://iattualita.it/news-sitemap.xml).
 
-Gli articoli vivono su `/articolo/<id>/<titolo-abbreviato>`, le categorie su `/argomento/<Categoria>`, le serie ricorrenti su `/serie/<nome>`.
+Gli articoli vivono su `/articolo/<id>/<titolo-abbreviato>`, le categorie su `/argomento/<Categoria>`, le serie ricorrenti su `/serie/<nome>`, gli autori su `/autore/<nome>`.
 
 ## Chi siamo e come lavoriamo
 

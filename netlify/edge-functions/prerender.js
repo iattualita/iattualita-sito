@@ -23,7 +23,7 @@
 // questa funzione lo chiede solo per il crawler verificato.
 
 import { METEO_REGIONI, regioneDaSlug, giornoDaUrl, urlDaGiorno, cittaDaSlug, urlCitta } from "../../shared/meteo-geo.js";
-import { slugify, SERIE_ALIAS, SOCIALS, STATIC_PAGES as PAGES, RUBRICHE, isRubrica, youtubeId, PRODUZIONI, mailtoProduzioni, fmtMigliaia } from "../../shared/site-pages.js";
+import { slugify, SERIE_ALIAS, SOCIALS, STATIC_PAGES as PAGES, RUBRICHE, isRubrica, youtubeId, PRODUZIONI, mailtoProduzioni, fmtMigliaia, AUTORI, autoreDaFirma, autorePath } from "../../shared/site-pages.js";
 import { safeBody } from "../../shared/safe-body.js";
 import { paragrafiAnteprima } from "../../shared/anteprima.js";
 import { crawlerVerificato } from "../../shared/crawler.js";
@@ -187,7 +187,7 @@ function ogBlock(a) {
 ${imgMeta}
 ${published ? `<meta property="article:published_time" content="${esc(published)}">` : ""}
 ${modified ? `<meta property="article:modified_time" content="${esc(modified)}">` : ""}
-${a.author_name ? `<meta property="article:author" content="${esc(a.author_name)}">` : ""}
+${a.author_name ? `<meta property="article:author" content="${esc(nomeFirma(a.author_name))}">` : ""}
 ${a.category ? `<meta property="article:section" content="${esc(a.category)}">` : ""}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(a.title)}">
@@ -241,6 +241,28 @@ function breadcrumbLd(a, url) {
   };
 }
 
+// ---------- firme ----------
+// La firma porta alla pagina dell'autore (shared/site-pages.js, AUTORI). Le
+// varianti scritte a mano («Andre'», spazi in piu') si mostrano con il nome
+// giusto; una firma che non e' tra gli autori resta testo semplice.
+function nomeFirma(firma) {
+  const k = autoreDaFirma(firma);
+  return k ? AUTORI[k].nome : String(firma || "").trim();
+}
+
+function firmaHtml(firma) {
+  const k = autoreDaFirma(firma);
+  if (!k) return `<span rel="author">${esc(String(firma).trim())}</span>`;
+  return `<a href="${autorePath(k)}" rel="author" style="color:#2C5AA0">${esc(AUTORI[k].nome)}</a>`;
+}
+
+function autoreLd(firma) {
+  const k = autoreDaFirma(firma);
+  if (k) return { "@type": AUTORI[k].tipo, name: AUTORI[k].nome, url: SITE + autorePath(k) };
+  if (firma && String(firma).trim()) return { "@type": "Person", name: String(firma).trim() };
+  return { "@type": "Organization", name: "Iattualità", url: SITE };
+}
+
 function newsArticleLd(a, url, img, published, modified, desc) {
   return {
     "@context": "https://schema.org",
@@ -266,9 +288,7 @@ function newsArticleLd(a, url, img, published, modified, desc) {
             cssSelector: ".paywall",
           },
         }),
-    author: a.author_name
-      ? { "@type": "Person", name: a.author_name }
-      : { "@type": "Organization", name: "Iattualità", url: SITE },
+    author: autoreLd(a.author_name),
     publisher: {
       "@type": "NewsMediaOrganization",
       name: "Iattualità",
@@ -336,7 +356,7 @@ function articleHtml(a, completo) {
 <p style="font-size:12px;color:#7A8499;margin:0 0 10px">
 <a href="/" style="color:#2C5AA0">Iattualità</a>
 ${a.category ? ` · <a href="/argomento/${encodeURIComponent(a.category)}" style="color:#2C5AA0">${esc(a.category)}</a>` : ""}
-${a.author_name ? ` · di <span rel="author">${esc(a.author_name)}</span>` : ""}
+${a.author_name ? ` · di ${firmaHtml(a.author_name)}` : ""}
 ${a.date ? ` · <time datetime="${esc(String(a.date).slice(0, 10))}">${esc(fmtDateIt(a.date))}</time>` : ""}
 </p>
 <h1 style="font-family:Anton,sans-serif;font-weight:400;font-size:34px;line-height:1.08;color:#16243F;margin:0 0 12px">${esc(a.title)}</h1>
@@ -451,7 +471,11 @@ function staticPageHtml(p) {
       (b) =>
         `<h2 style="font-family:Anton,sans-serif;font-weight:400;font-size:22px;color:#16243F;margin:22px 0 8px">${esc(
           b.h
-        )}</h2>` + (b.p || []).map((t) => `<p>${esc(t)}</p>`).join("")
+        )}</h2>` +
+        (b.p || []).map((t) => `<p>${esc(t)}</p>`).join("") +
+        (b.links && b.links.length
+          ? `<p>${b.links.map((l) => `<a href="${esc(l.href)}" style="color:#2C5AA0;font-weight:700">${esc(l.label)}</a>`).join(" · ")}</p>`
+          : "")
     )
     .join("");
   return `${WRAP_OPEN}
@@ -560,6 +584,18 @@ function notFound(res, html) {
   return new Response(out, { status: 404, headers: intestazioni(res, "no-store") });
 }
 
+// Codici del tempo (WMO) come li scrive meteo.jsx, in minuscolo.
+const DESC_METEO = { 0: "sereno", 1: "poco nuvoloso", 2: "nuvoloso", 3: "coperto", 45: "nebbia", 48: "nebbia gelata", 51: "pioviggine debole", 53: "pioviggine", 55: "pioviggine forte", 56: "pioviggine gelata", 57: "pioviggine gelata", 61: "pioggia debole", 63: "pioggia", 65: "pioggia forte", 66: "pioggia gelata", 67: "pioggia gelata", 71: "neve debole", 73: "neve", 75: "neve forte", 77: "granelli di neve", 80: "rovesci deboli", 81: "rovesci", 82: "rovesci forti", 85: "rovesci di neve", 86: "rovesci di neve", 95: "temporale", 96: "temporale con grandine", 99: "temporale con grandine" };
+const GIORNI_IT = ["Domenica", "Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato"];
+const MESI_IT = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
+// "2026-12-08" -> "Martedì 8 dicembre" (senza Intl: stesso risultato ovunque)
+function giornoIt(iso) {
+  const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return String(iso || "");
+  const dt = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return GIORNI_IT[dt.getUTCDay()] + " " + +m[3] + " " + MESI_IT[+m[2] - 1];
+}
+
 // ---------- handler ----------
 
 export default async function handler(request, context) {
@@ -642,6 +678,58 @@ ${p.faq.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join("")}
     html = html.replace(/<!--OG_START-->[\s\S]*?<!--OG_END-->/, () => blk);
     html = inject(staticPageHtml(p));
     return new Response(html, { status: 200, headers: intestazioni(res, "public, max-age=0, s-maxage=3600") });
+  }
+
+  // ---- AUTORE: /autore/<slug> ----
+  // La pagina a cui porta la firma: chi e', che ruolo ha, cosa ha scritto.
+  // Google News la usa per capire chi scrive gli articoli (ProfilePage).
+  const ma = path.match(/^\/autore\/([^/]+)\/?$/);
+  if (ma) {
+    const k = decodeURIComponent(ma[1]).toLowerCase();
+    const au = Object.prototype.hasOwnProperty.call(AUTORI, k) ? AUTORI[k] : null;
+    if (!au) return notFound(res, html);
+    let tutti = [];
+    try {
+      tutti = await sb("news?select=id,title,subtitle,author_name&order=date.desc.nullslast,created_at.desc&limit=2000");
+    } catch {
+      return shell(res, html);
+    }
+    const list = tutti.filter((a) => autoreDaFirma(a.author_name) === k).slice(0, 60);
+    const u = SITE + autorePath(k);
+    const t = au.nome + " · " + au.ruolo + " · Iattualità";
+    const d = au.bio[0];
+    const persona = {
+      "@type": au.tipo,
+      name: au.nome,
+      url: u,
+      description: au.bio.join(" "),
+      ...(au.tipo === "Person"
+        ? { jobTitle: au.ruolo, worksFor: { "@type": "NewsMediaOrganization", name: "Iattualità", url: SITE } }
+        : { parentOrganization: { "@type": "NewsMediaOrganization", name: "Iattualità", url: SITE } })
+    };
+    const ldObj = {
+      "@context": "https://schema.org",
+      "@type": "ProfilePage",
+      url: u,
+      name: au.nome,
+      mainEntity: persona,
+      isPartOf: { "@type": "WebSite", name: "Iattualità", url: SITE }
+    };
+    const blk = "<!--OG_START-->\n" + pageOgBlock(t, clip(d), u, ldObj) + "\n<!--OG_END-->";
+    html = html.replace(/<!--OG_START-->[\s\S]*?<!--OG_END-->/, () => blk);
+    const voci = list
+      .map((a) => `<li style="margin:0 0 14px"><a href="/articolo/${esc(a.id)}/${slugify(a.title)}" style="color:#16243F;font-weight:700;text-decoration:none">${esc(a.title)}</a>${a.subtitle ? `<br><span style="color:#2A3A57;font-size:14px">${esc(a.subtitle)}</span>` : ""}</li>`)
+      .join("\n");
+    html = inject(`${WRAP_OPEN}
+<p style="font-size:12px;color:#7A8499;margin:0 0 10px"><a href="/" style="color:#2C5AA0">Iattualità</a> / <a href="/chi-siamo" style="color:#2C5AA0">Chi siamo</a></p>
+<h1 ${H1}>${esc(au.nome)}</h1>
+<p style="font-size:17px;font-weight:700;color:#16243F;margin:0 0 12px">${esc(au.ruolo)}</p>
+${au.bio.map((p) => `<p>${esc(p)}</p>`).join("")}
+${list.length ? `<h2 style="font-family:Anton,sans-serif;font-weight:400;font-size:22px;color:#16243F;margin:22px 0 8px">Gli articoli</h2>
+<ul style="list-style:none;padding:0;margin:12px 0 0">${voci}</ul>` : ""}
+<p style="margin-top:22px"><a href="/chi-siamo" style="color:#2C5AA0;font-weight:700">Chi siamo</a> · <a href="/standard-editoriali" style="color:#2C5AA0;font-weight:700">Standard editoriali</a> · <a href="/trasparenza-ia" style="color:#2C5AA0;font-weight:700">Trasparenza sull'IA</a></p>
+</div>`);
+    return new Response(html, { status: 200, headers: intestazioni(res, "public, max-age=0, s-maxage=900") });
   }
 
   // ---- NEWSLETTER ----
@@ -836,18 +924,34 @@ ${socialHtml}
       try { c = (await sb("meteo_comuni?select=nome,prov,dati,capoluogo&regione=eq." + seg + "&slug=eq." + cs))[0]; } catch { return shell(res, html); }
       if (!c || c.capoluogo) return notFound(res, html);
       const p = c.dati || null;
-      const DESC = { 0: "sereno", 1: "poco nuvoloso", 2: "nuvoloso", 3: "coperto", 45: "nebbia", 48: "nebbia", 61: "pioggia debole", 63: "pioggia", 65: "pioggia forte", 71: "neve debole", 73: "neve", 75: "neve forte", 95: "temporale" };
+      const DESC = DESC_METEO;
       const u = SITE + "/meteo/" + seg + "/" + cs;
       const t = "Meteo " + c.nome + " oggi e prossimi giorni · Iattualità";
       const oggi = p ? `${(DESC[p.cod] || "").replace(/^./, (x) => x.toUpperCase())}, minima ${Math.round(p.min)}°, massima ${Math.round(p.max)}°${p.mm >= 0.5 ? ", " + String(p.mm).replace(".", ",") + " mm di pioggia" : ""}. ` : "";
       const d = "Meteo a " + c.nome + " (" + c.prov + ") oggi: " + oggi + "Mattina, pomeriggio e sera, pioggia ora per ora e tendenza dei prossimi giorni.";
       const fasce = p && Array.isArray(p.fasce) ? p.fasce.map((f) => `${f.f}: ${DESC[f.cod] || ""}${f.t != null ? ", " + f.t + "°" : ""}`).join("; ") : "";
+      // Vento e neve di oggi, poi i giorni seguenti: sono gia' nei dati della
+      // pagina (meteo-comuni), qui finiscono anche nell'HTML che Google legge
+      // per primo invece di arrivare solo con React.
+      const vento = p && p.raff != null ? "Raffiche di vento fino a " + Math.round(p.raff) + " km/h." : "";
+      const nevo = p && p.neve >= 0.1 ? "Neve: " + String(p.neve).replace(".", ",") + " cm." : "";
+      const extra = vento || nevo ? `<p>${esc([vento, nevo].filter(Boolean).join(" "))}</p>` : "";
+      const prossimi = p && Array.isArray(p.tend)
+        ? p.tend
+            .filter((g) => g && g.d && (!p.giorno || g.d > p.giorno))
+            .slice(0, 6)
+            .map((g) => `<li><strong>${esc(giornoIt(g.d))}</strong>: ${esc((DESC[g.cod] || "variabile") + ", minima " + Math.round(g.min) + "°, massima " + Math.round(g.max) + "°" + (g.mm >= 0.5 ? ", " + String(Math.round(g.mm * 10) / 10).replace(".", ",") + " mm di pioggia" : ""))}</li>`)
+            .join("")
+        : "";
       const blk = "<!--OG_START-->\n" + pageOgBlock(t, clip(d), u, webPageLd("Meteo " + c.nome + " oggi", clip(d), u), OG_DEFAULT) + "\n<!--OG_END-->";
       html = html.replace(/<!--OG_START-->[\s\S]*?<!--OG_END-->/, () => blk);
       html = inject(`${WRAP_OPEN}
 <p style="font-size:12px;color:#7A8499;margin:0 0 10px"><a href="/" style="color:#2C5AA0">Iattualità</a> / <a href="/meteo" style="color:#2C5AA0">Meteo</a> / <a href="/meteo/${seg}" style="color:#2C5AA0">${esc(rg.nome)}</a></p>
 <h1 ${H1}>${esc("Meteo " + c.nome + " oggi")}</h1>
-<p style="font-size:17px">${esc(oggi || d)}</p>${fasce ? `<p>${esc(fasce)}.</p>` : ""}
+<p style="font-size:17px">${esc(oggi || d)}</p>${fasce ? `<p>${esc(fasce)}.</p>` : ""}${extra}
+${prossimi ? `<h2 style="font-family:Anton,sans-serif;font-weight:400;font-size:22px;color:#16243F;margin:22px 0 8px">${esc("Meteo " + c.nome + " nei prossimi giorni")}</h2>
+<ul style="padding-left:18px;margin:0 0 12px">${prossimi}</ul>` : ""}
+<p>${esc("Altre previsioni in " + rg.nome)}: <a href="/meteo/${seg}" style="color:#2C5AA0">${esc("Meteo " + rg.nome)}</a> · ${rg.citta.map((x) => `<a href="${urlCitta(rg.slug, x)}" style="color:#2C5AA0">${esc(x)}</a>`).join(", ")} · <a href="/meteo" style="color:#2C5AA0">Meteo Italia</a></p>
 <p style="font-size:13px;color:#7A8499">Dati ItaliaMeteo-ARPAE ICON-2I ed ECMWF (CC BY 4.0) via Open-Meteo.</p>
 </div>`);
       return new Response(html, { status: 200, headers: intestazioni(res, "public, max-age=0, s-maxage=1800") });

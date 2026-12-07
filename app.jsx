@@ -2,7 +2,7 @@
 // file solo, condiviso con le edge function: prima erano duplicati qui e in
 // prerender.js, e bastava aggiornarne uno per far vedere a Google una
 // versione diversa da quella del lettore.
-import { slugify, SERIE_ALIAS, seriePath, SOCIALS, STATIC_PAGES, RUBRICHE, isRubrica, PRODUZIONI, mailtoProduzioni, fmtMigliaia } from "./shared/site-pages.js";
+import { slugify, SERIE_ALIAS, seriePath, SOCIALS, STATIC_PAGES, RUBRICHE, isRubrica, PRODUZIONI, mailtoProduzioni, fmtMigliaia, AUTORI, autoreDaFirma, autorePath } from "./shared/site-pages.js";
 import { paragrafiAnteprima } from "./shared/anteprima.js";
 import { MeteoPage, meteoRoute } from "./meteo.jsx";
 
@@ -375,7 +375,7 @@ function topicFullUrl(cat){ return window.location.origin+topicPath(cat); }
 function serieFullUrl(s){ return window.location.origin+seriePath(s); }
 function serieFromSlug(slug){ return SERIES.find(s=>slugify(s)===slug)||null; }
 function serieFromAlias(seg){ return Object.keys(SERIE_ALIAS).find(s=>SERIE_ALIAS[s]==="/"+seg)||null; }
-function parsePath(){ const p=(window.location.pathname||"/"); if(/^\/serie\/meteo\/?$/i.test(p)){ try{ history.replaceState(null,"","/meteo"); }catch(e){} return {name:"meteo"}; } if(meteoRoute(p)) return {name:"meteo"}; if(p.indexOf("/articolo/")===0){ const id=decodeURIComponent(p.slice("/articolo/".length).split("/")[0]); return {name:"article",id:id}; } if(p.indexOf("/argomento/")===0){ const cat=decodeURIComponent(p.slice("/argomento/".length).split("/")[0]); return {name:"topic",cat:cat}; } if(p.indexOf("/serie/")===0){ const s=serieFromSlug(decodeURIComponent(p.slice("/serie/".length).split("/")[0])); if(s) return {name:"serie",serie:s}; } const seg=p.replace(/^\/+|\/+$/g,""); const alias=seg?serieFromAlias(seg):null; if(alias){ return {name:"serie",serie:alias}; } if(seg==="archivio"){ return {name:"archivio"}; } if(seg==="newsletter"||seg==="contatti"||seg==="social"||seg==="numeri"||seg==="produzioni"){ return {name:"page",page:seg}; } if(seg&&STATIC_PAGES[seg]){ return {name:"page",page:seg}; } return {name:"home"}; }
+function parsePath(){ const p=(window.location.pathname||"/"); if(/^\/serie\/meteo\/?$/i.test(p)){ try{ history.replaceState(null,"","/meteo"); }catch(e){} return {name:"meteo"}; } if(meteoRoute(p)) return {name:"meteo"}; if(p.indexOf("/articolo/")===0){ const id=decodeURIComponent(p.slice("/articolo/".length).split("/")[0]); return {name:"article",id:id}; } if(p.indexOf("/autore/")===0){ const k=decodeURIComponent(p.slice("/autore/".length).split("/")[0]).toLowerCase(); if(AUTORI[k]) return {name:"page",page:"autore/"+k}; } if(p.indexOf("/argomento/")===0){ const cat=decodeURIComponent(p.slice("/argomento/".length).split("/")[0]); return {name:"topic",cat:cat}; } if(p.indexOf("/serie/")===0){ const s=serieFromSlug(decodeURIComponent(p.slice("/serie/".length).split("/")[0])); if(s) return {name:"serie",serie:s}; } const seg=p.replace(/^\/+|\/+$/g,""); const alias=seg?serieFromAlias(seg):null; if(alias){ return {name:"serie",serie:alias}; } if(seg==="archivio"){ return {name:"archivio"}; } if(seg==="newsletter"||seg==="contatti"||seg==="social"||seg==="numeri"||seg==="produzioni"){ return {name:"page",page:seg}; } if(seg&&STATIC_PAGES[seg]){ return {name:"page",page:seg}; } return {name:"home"}; }
 function copyToClipboard(url,onOk,onFail){ (navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(onOk).catch(()=>{ try{ window.prompt("Copia il link:",url); }catch(e){} if(onFail)onFail(); }); }
 
 // ====== TESTO FORMATTATO (rich text) ======
@@ -644,7 +644,7 @@ function App(){
           tab: chi salta qui riprende a tabulare dal contenuto, non da capo. */}
       <div id="contenuto" tabIndex={-1} style={{outline:"none"}}>
       {view==="article" ? <ArticlePage item={article} news={news} onOpen={openArticle} loading={loading} onBack={()=>go("home","top")} onCopy={copyArticleLink} note={note} onTopic={openTopic} lettore={lettore} onEntrato={entrato} onRiprova={()=>setTentativo(t=>t+1)} onPage={openPage} onSerie={openSerie} onEdit={article&&admin&&puoModificare(article)?()=>openEditor(article):null}/> : view==="meteo" ? <MeteoPage path={meteoPath} onNav={navMeteo}/>
- : view==="contatti" ? <ContactPage info={info}/> : view==="social" ? <SocialPage info={info}/> : view==="numeri" ? <NumeriPage info={info} pieno={pieno} token={token} note={note} onPage={openPage}/> : view==="produzioni" ? <ProduzioniPage news={news} onOpen={openArticle} onPage={openPage} onSerie={openSerie}/> : view==="newsletter" ? <NewsletterPage lettore={lettore} onEntrato={entrato} onSessioneScaduta={()=>setLettore(false)} onPage={openPage}/> : STATIC_PAGES[view] ? <StaticPage page={view} info={info} onPage={openPage}/> : (
+ : view==="contatti" ? <ContactPage info={info}/> : view==="social" ? <SocialPage info={info}/> : view==="numeri" ? <NumeriPage info={info} pieno={pieno} token={token} note={note} onPage={openPage}/> : view==="produzioni" ? <ProduzioniPage news={news} onOpen={openArticle} onPage={openPage} onSerie={openSerie}/> : view==="newsletter" ? <NewsletterPage lettore={lettore} onEntrato={entrato} onSessioneScaduta={()=>setLettore(false)} onPage={openPage}/> : view.indexOf("autore/")===0 ? <AutorePage slug={view.slice(7)} news={news} loading={loading} onOpen={openArticle} onPage={openPage}/> : STATIC_PAGES[view] ? <StaticPage page={view} info={info} onPage={openPage}/> : (
       <main id="top" style={{maxWidth:980,margin:"0 auto",padding:"16px"}}>
         {view==="archivio"&&<div style={{marginBottom:14}}><div style={{fontFamily:"Anton",fontSize:26,color:C.navy}}>Archivio</div><div style={{fontSize:14,color:C.gray}}>Tutti gli articoli di Iattualità. Cerca o filtra per argomento.</div></div>}
         {view==="serie"&&activeSerie&&<div style={{marginBottom:16,background:C.card,border:"1px solid "+C.line,borderRadius:12,padding:"14px 16px"}}>
@@ -812,7 +812,7 @@ function ArticlePage({item,news,onOpen,loading,onBack,onCopy,note,onTopic,lettor
     setP("og:title",item.title); setP("og:description",desc); setP("og:type","article"); setP("og:url",articleFullUrl(item)); if(item.image)setP("og:image",item.image);
     setN("description",desc);
     const iso=(d)=>{ try{ return d?new Date(d).toISOString():undefined; }catch(e){ return undefined; } };
-    const ld={ "@context":"https://schema.org","@type":"NewsArticle","headline":(item.title||"").slice(0,110),"description":desc,"datePublished":iso(item.date||item.created_at),"dateModified":iso(item.updated_at||item.date||item.created_at),"author":item.author_name?{"@type":"Person","name":item.author_name}:{"@type":"Organization","name":"Iattualità"},"publisher":{"@type":"Organization","name":"Iattualità","logo":{"@type":"ImageObject","url":"https://iattualita.it/favicon-192.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":articleFullUrl(item)},"articleSection":item.category,
+    const ld={ "@context":"https://schema.org","@type":"NewsArticle","headline":(item.title||"").slice(0,110),"description":desc,"datePublished":iso(item.date||item.created_at),"dateModified":iso(item.updated_at||item.date||item.created_at),"author":autoreLd(item.author_name),"publisher":{"@type":"Organization","name":"Iattualità","logo":{"@type":"ImageObject","url":"https://iattualita.it/favicon-192.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":articleFullUrl(item)},"articleSection":item.category,
       // Testo riservato ai lettori registrati: stessa dichiarazione del prerender.
       // Le rubriche (TG, meteo) sono libere.
       ...(isRubrica(item.serie)?{"isAccessibleForFree":true}:{"isAccessibleForFree":false,"hasPart":{"@type":"WebPageElement","isAccessibleForFree":false,"cssSelector":".paywall"}}) };
@@ -832,7 +832,7 @@ function ArticlePage({item,news,onOpen,loading,onBack,onCopy,note,onTopic,lettor
       </div>
       <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:10,flexWrap:"wrap"}}>
         <PillLink c={item.category} onTopic={onTopic}/>
-        {item.author_name&&<span style={{fontSize:12.5,color:C.navySoft,fontWeight:600}}>di <span rel="author">{item.author_name}</span></span>}
+        {item.author_name&&<span style={{fontSize:12.5,color:C.navySoft,fontWeight:600}}>di <Firma firma={item.author_name} onPage={onPage}/></span>}
         <span style={{display:"flex",alignItems:"center",gap:5,fontSize:12.5,color:C.gray}}><Ic n="cal" s={13} c={C.gray}/> {fmtDate(item.date)}</span>
         {item.updated_at&&fmtDate(item.updated_at)!==fmtDate(item.date)&&<span style={{fontSize:12,color:C.gray}}>· aggiornato il {fmtDate(item.updated_at)}</span>}
       </div>
@@ -1077,7 +1077,7 @@ function RichEditor({value,onChange}){
 
 function NewsForm({initial,defaultSerie,token,onClose,onSave}){
   // "Aggiungi" premuto da /tg o /meteo: l'edizione nasce gia' nella rubrica.
-  const [f,setF]=useState(()=> initial ? {...initial, body: initial.body || plainToHtml(initial.summary||"")} : {title:"",subtitle:"",category:defaultSerie==="Meteo"?"Ambiente":"Attualità",serie:defaultSerie||"",author_name:"Lorenzo",summary:"",body:"",date:new Date().toISOString().slice(0,10),link:"",video:"",image:"",og_image:"",featured:false});
+  const [f,setF]=useState(()=> initial ? {...initial, body: initial.body || plainToHtml(initial.summary||"")} : {title:"",subtitle:"",category:defaultSerie==="Meteo"?"Ambiente":"Attualità",serie:defaultSerie||"",author_name:(defaultSerie==="Meteo"||defaultSerie==="TG")?"Redazione IAttualità":"Andrè Renzuto Iodice",summary:"",body:"",date:new Date().toISOString().slice(0,10),link:"",video:"",image:"",og_image:"",featured:false});
   const [busy,setBusy]=useState(false);
   const [busyOg,setBusyOg]=useState(false);
   const [dirty,setDirty]=useState(false);
@@ -1119,7 +1119,7 @@ function NewsForm({initial,defaultSerie,token,onClose,onSave}){
           <div style={{fontSize:12,color:C.gray,marginTop:5}}>Per gli articoli del podcast scegli "Podcast": l'articolo compare in <b>/podcast</b> e resta comunque in home e nella sua categoria tematica. La categoria non va mai usata per il formato.</div>
           {isRubrica(f.serie)&&<div style={{fontSize:12.5,color:C.navy,marginTop:6,background:C.cream,border:"1px solid "+C.line,borderRadius:8,padding:"8px 10px"}}><b>{RUBRICHE[f.serie].nome}</b>: incolla qui sotto il link dello Short di YouTube e nel testo il copione dell'edizione. L'edizione compare in cima a <b>{seriePath(f.serie)}</b> ed è leggibile da tutti, senza registrazione.</div>}
         </div>
-        <div><label style={labStyle}>Firma</label><input style={inStyle} value={f.author_name||""} onChange={e=>set("author_name",e.target.value)} placeholder="Lorenzo"/>
+        <div><label style={labStyle}>Firma</label><input style={inStyle} list="firme-autori" value={f.author_name||""} onChange={e=>set("author_name",e.target.value)} placeholder="Nome e cognome"/><datalist id="firme-autori">{Object.keys(AUTORI).map(k=><option key={k} value={AUTORI[k].nome}/>)}</datalist>
           <div style={{fontSize:12,color:C.gray,marginTop:5}}>Compare sotto il titolo e nei dati strutturati. Una firma visibile è uno dei segnali di affidabilità più forti per Google.</div>
         </div>
         <div><label style={labStyle}>Testo dell'articolo</label>
@@ -1584,6 +1584,62 @@ function ProduzioniPage({news,onOpen,onPage,onSerie}){
   );
 }
 
+// ====== FIRME E PAGINE AUTORE ======
+// La firma porta alla pagina dell'autore (shared/site-pages.js, AUTORI). Le
+// varianti scritte a mano si mostrano con il nome giusto; una firma che non e'
+// tra gli autori resta testo semplice.
+function autoreLd(firma){
+  const k=autoreDaFirma(firma);
+  if(k) return {"@type":AUTORI[k].tipo,"name":AUTORI[k].nome,"url":"https://iattualita.it"+autorePath(k)};
+  if(firma&&String(firma).trim()) return {"@type":"Person","name":String(firma).trim()};
+  return {"@type":"Organization","name":"Iattualità"};
+}
+
+function Firma({firma,onPage}){
+  const k=autoreDaFirma(firma);
+  if(!k) return <span rel="author">{String(firma||"").trim()}</span>;
+  return <a href={autorePath(k)} rel="author" onClick={e=>{ if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return; e.preventDefault(); onPage&&onPage("autore/"+k); }} style={{color:C.blueDeep,textDecoration:"none"}}>{AUTORI[k].nome}</a>;
+}
+
+function AutorePage({slug,news,loading,onOpen,onPage}){
+  const au=AUTORI[slug];
+  const [quanti,setQuanti]=useState(20);
+  useEffect(()=>{ setQuanti(20); },[slug]);
+  useEffect(()=>{ if(!au)return;
+    document.title=au.nome+" · "+au.ruolo+" · Iattualità";
+    let m=document.querySelector('meta[name="description"]'); if(!m){ m=document.createElement("meta"); m.setAttribute("name","description"); document.head.appendChild(m);} m.setAttribute("content",au.bio[0]);
+    const c=document.querySelector('link[rel="canonical"]'); if(c)c.setAttribute("href","https://iattualita.it"+autorePath(slug));
+    return ()=>{ document.title="Iattualità · L'informazione intelligente e in tempo reale"; const cc=document.querySelector('link[rel="canonical"]'); if(cc)cc.setAttribute("href","https://iattualita.it/"); };
+  },[slug]);
+  if(!au) return null;
+  const suoi=(news||[]).filter(n=>autoreDaFirma(n.author_name)===slug);
+  const link=(k,label)=><a key={k} href={"/"+k} onClick={e=>{ if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return; e.preventDefault(); onPage&&onPage(k); }} style={{fontSize:13.5,fontWeight:600,color:C.navy,textDecoration:"none",background:C.card,border:"1px solid "+C.line,borderRadius:999,padding:"7px 14px"}}>{label}</a>;
+  return (
+    <main style={{maxWidth:760,margin:"0 auto",padding:"24px 16px 8px"}}>
+      <p style={{fontSize:12.5,color:C.gray,margin:"0 0 8px"}}><a href="/chi-siamo" onClick={e=>{ if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return; e.preventDefault(); onPage&&onPage("chi-siamo"); }} style={{color:C.blueDeep,textDecoration:"none",fontWeight:600}}>Chi siamo</a></p>
+      <h1 style={{fontFamily:"Anton",fontSize:"clamp(26px,6vw,38px)",color:C.navy,margin:"0 0 4px",fontWeight:400,letterSpacing:.3}}>{au.nome}</h1>
+      <p style={{color:C.navy,fontSize:16,fontWeight:700,margin:"0 0 14px"}}>{au.ruolo}</p>
+      {au.bio.map((t,i)=><p key={i} style={{color:C.navySoft,fontSize:15.5,lineHeight:1.65,margin:"0 0 10px"}}>{t}</p>)}
+      {(suoi.length>0||loading)&&<section style={{marginTop:26}}>
+        <h2 style={{fontFamily:"Anton",fontSize:22,color:C.navy,fontWeight:400,letterSpacing:.2,margin:"0 0 10px"}}>Gli articoli{suoi.length?" ("+suoi.length+")":""}</h2>
+        {loading&&!suoi.length?<p style={{color:C.gray,fontSize:14.5}}>Caricamento…</p>:
+        <ul style={{listStyle:"none",padding:0,margin:0}}>
+          {suoi.slice(0,quanti).map(n=>(
+            <li key={n.id} style={{padding:"12px 0",borderBottom:"1px solid "+C.line}}>
+              <a href={articlePath(n)} onClick={e=>{ if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return; e.preventDefault(); onOpen(n); }} style={{color:C.navy,fontWeight:700,fontSize:16,textDecoration:"none",lineHeight:1.3}}>{n.title}</a>
+              {n.subtitle&&<div style={{color:C.navySoft,fontSize:14,lineHeight:1.45,marginTop:3}}>{n.subtitle}</div>}
+            </li>
+          ))}
+        </ul>}
+        {suoi.length>quanti&&<button onClick={()=>setQuanti(q=>q+20)} style={{marginTop:14,background:C.card,border:"1px solid "+C.line,borderRadius:10,padding:"10px 16px",fontWeight:700,color:C.navy,cursor:"pointer"}}>Mostra altri</button>}
+      </section>}
+      <div style={{marginTop:26,paddingTop:18,borderTop:"1px solid "+C.line,display:"flex",flexWrap:"wrap",gap:10}}>
+        {link("chi-siamo","Chi siamo")}{link("standard-editoriali","Standard editoriali")}{link("trasparenza-ia","Trasparenza sull'IA")}
+      </div>
+    </main>
+  );
+}
+
 function StaticPage({page,info,onPage}){
   const d=STATIC_PAGES[page];
   useEffect(()=>{ if(!d)return;
@@ -1602,6 +1658,7 @@ function StaticPage({page,info,onPage}){
         <section key={i} style={{marginTop:22}}>
           {b.h&&<h2 style={{fontFamily:"Anton",fontSize:20,color:C.navy,fontWeight:400,letterSpacing:.2,margin:"0 0 8px"}}>{b.h}</h2>}
           {b.p.map((t,j)=><p key={j} style={{color:C.navySoft,fontSize:15.5,lineHeight:1.65,margin:"0 0 10px"}}>{t}</p>)}
+          {b.links&&b.links.length>0&&<p style={{margin:"0 0 10px",display:"flex",flexWrap:"wrap",gap:"6px 14px"}}>{b.links.map(l=><a key={l.href} href={l.href} onClick={e=>{ if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return; e.preventDefault(); onPage&&onPage(l.href.replace(/^\//,"")); }} style={{color:C.blueDeep,fontWeight:700,fontSize:15,textDecoration:"none"}}>{l.label} →</a>)}</p>}
         </section>
       ))}
       {info&&info.email&&<p style={{marginTop:24,fontSize:15,color:C.navy}}>Contattaci: <a href={"mailto:"+info.email} style={{color:C.blueDeep,fontWeight:600,textDecoration:"none"}}>{info.email}</a></p>}
