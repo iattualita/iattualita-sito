@@ -27,7 +27,9 @@ exports.handler = async (event) => {
     const r = {
       statusCode: 302,
       headers: {
-        Location: L.SITE_URL + destinazione(q.a),
+        // Con la coda UTM: senza referrer, e' l'unico modo per sapere che
+        // la visita arriva dalla newsletter.
+        Location: L.conUtm(L.SITE_URL + destinazione(q.a)),
         "Cache-Control": "private, no-store",
         // Il link contiene la firma personale: non deve finire nel referrer.
         "Referrer-Policy": "no-referrer",

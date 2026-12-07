@@ -16,6 +16,23 @@ const CONFIRM_SENDER_NAME  = process.env.CONFIRM_SENDER_NAME  || "Redazione Iatt
 const SITE_URL       = process.env.SITE_URL || "https://iattualita.it";
 const FN = SITE_URL + "/.netlify/functions";
 
+// ================== LINK TRACCIATI (UTM) ==================
+// Ogni link di una nostra mail che porta al sito dice alle statistiche
+// (Umami) da dove arriva chi clicca. Senza, le visite dalla newsletter
+// finiscono tutte tra le "dirette": le mail non passano il referrer, e
+// entra.js lo toglie apposta. Due etichette, sempre minuscole (regola in
+// claude/utm_link_iattualita.md, 7/12/2026). La coda va prima dell'ancora
+// (#...), e non si mette due volte.
+const UTM_NEWSLETTER = "utm_source=newsletter&utm_medium=email";
+function conUtm(url){
+  const s = String(url || "");
+  if(!s || /[?&]utm_source=/.test(s)) return s;
+  const i = s.indexOf("#");
+  const base = i < 0 ? s : s.slice(0, i);
+  const ancora = i < 0 ? "" : s.slice(i);
+  return base + (base.includes("?") ? "&" : "?") + UTM_NEWSLETTER + ancora;
+}
+
 const REST = SUPABASE_URL + "/rest/v1";
 // Supporta entrambi i formati di chiave Supabase:
 //  - classica "service_role" (JWT, inizia con eyJ): vuole anche l'header Authorization
@@ -196,7 +213,7 @@ function benvenutoHtml(entraUrl, unsubUrl){
     + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
     + voce('Tutti gli articoli interi sul sito', 'Sei gi&agrave; dentro: leggi tutto, senza limiti.')
     + voce('La newsletter, una volta a settimana', 'Il meglio della settimana in una sola email. I link agli articoli ti fanno entrare sul sito direttamente, senza codice.')
-    + voce('Il TG del venerd&igrave; e il meteo del luned&igrave;', 'Due appuntamenti fissi con Lorenzo, in video e per iscritto: <a href="' + SITE_URL + '/tg" style="color:#2C5AA0">iattualita.it/tg</a> e <a href="' + SITE_URL + '/meteo" style="color:#2C5AA0">iattualita.it/meteo</a>.')
+    + voce('Il TG del venerd&igrave; e il meteo del luned&igrave;', 'Due appuntamenti fissi con Lorenzo, in video e per iscritto: <a href="' + conUtm(SITE_URL + '/tg') + '" style="color:#2C5AA0">iattualita.it/tg</a> e <a href="' + conUtm(SITE_URL + '/meteo') + '" style="color:#2C5AA0">iattualita.it/meteo</a>.')
     + '</table>'
     + '<p style="margin:6px 0 22px"><a href="' + entraUrl + '" style="display:inline-block;background:#16243F;color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px;padding:13px 22px;border-radius:10px">Vai al sito</a></p>'
     + p('Hai una notizia che vuoi farci verificare? Rispondi a questa email: leggiamo tutto.')
@@ -283,7 +300,7 @@ function emailHead(title){
 }
 function emailHeader(sottotitolo){
   return '<tr><td style="padding:0 12px 20px;font-family:Arial,Helvetica,sans-serif">'
-    + '<a href="' + SITE_URL + '" style="text-decoration:none;color:#16243F;font-size:24px;font-weight:bold">'
+    + '<a href="' + conUtm(SITE_URL + "/") + '" style="text-decoration:none;color:#16243F;font-size:24px;font-weight:bold">'
     + '<img src="' + TESTATA_URL + '" width="325" height="70" alt="IAttualit&agrave; &middot; L\'informazione intelligente e in tempo reale" style="display:block;width:325px;max-width:100%;height:auto;border:0">'
     + '</a>'
     + (sottotitolo ? '<div style="font-size:13px;font-weight:bold;color:#2A3A57;padding-top:14px">' + sottotitolo + '</div>' : '')
@@ -310,9 +327,10 @@ const ENTRA_GIORNI = 60;
 const b64url = (buf) => Buffer.from(buf).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const firmaEntra = (id, exp) => b64url(crypto.createHmac("sha256", LETTORI_SECRET).update("entra:v1:" + id + ":" + exp).digest());
 
-// Senza segreto (o senza id) il link resta quello normale all'articolo.
+// Senza segreto (o senza id) il link resta quello normale all'articolo,
+// con la coda che lo fa riconoscere come arrivato dalla newsletter.
 function linkEntra(subId, path, oraS){
-  if(!LETTORI_SECRET || !subId) return SITE_URL + path;
+  if(!LETTORI_SECRET || !subId) return conUtm(SITE_URL + path);
   const exp = (oraS || Math.floor(Date.now() / 1000)) + ENTRA_GIORNI * 86400;
   return FN + "/entra?s=" + encodeURIComponent(subId) + "&e=" + exp + "&f=" + firmaEntra(subId, exp) + "&a=" + encodeURIComponent(path);
 }
@@ -536,7 +554,7 @@ module.exports = {
   brevoSend, newToken, confirmEmailHtml, promemoriaEmailHtml, page, html, json, validEmail,
   rateHit, clientIp,
   runDigest, verifyRedazione, redazioneUser, isGiornalista,
-  linkEntra, verificaEntra, sbSubscriberById, articlePath, digestHtml,
+  linkEntra, verificaEntra, sbSubscriberById, articlePath, digestHtml, conUtm,
   inviaBenvenuto, benvenutoHtml,
   // usati anche dagli invii speciali (_speciali-lib.js)
   sbHeaders, sbError, inPool, htmlToText, BATCH, CONCURRENCY,

@@ -37,31 +37,37 @@ const sessione = (r) => ((r.multiValueHeaders || {})["Set-Cookie"] || []).some((
   iscritti = { [SUB]: { id: SUB, email: "iscritto@esempio.it", status: "confirmed" } };
   lettori = {};
   const percorso = "/articolo/42/titolo";
+  const UTM = "?utm_source=newsletter&utm_medium=email";
   const link = L.linkEntra(SUB, percorso);
   check("il link della newsletter passa da entra, firmato", /\/\.netlify\/functions\/entra\?s=.+&e=\d+&f=.+&a=/.test(link), link);
 
   let r = await apri(parametri(link));
-  check("link valido: porta all'articolo", r.statusCode === 302 && r.headers.Location === "https://iattualita.it" + percorso, r.headers);
+  check("link valido: porta all'articolo", r.statusCode === 302 && r.headers.Location === "https://iattualita.it" + percorso + UTM, r.headers);
   check("  ^ ed entra gia' riconosciuto (cookie di sessione)", sessione(r));
   check("  ^ crea l'account di lettura con l'email dell'iscritto", !!lettori["iscritto@esempio.it"]);
   check("  ^ niente referrer, niente cache", r.headers["Referrer-Policy"] === "no-referrer" && r.headers["Cache-Control"] === "private, no-store");
 
   const p = parametri(link);
   r = await apri({ ...p, s: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" });
-  check("id cambiato: va all'articolo ma senza accesso", r.statusCode === 302 && !sessione(r) && r.headers.Location.endsWith(percorso));
+  check("id cambiato: va all'articolo ma senza accesso", r.statusCode === 302 && !sessione(r) && r.headers.Location.endsWith(percorso + UTM));
   r = await apri({ ...p, e: String(Number(p.e) + 86400) });
   check("scadenza allungata a mano: senza accesso", !sessione(r));
   r = await apri(parametri(L.linkEntra(SUB, percorso, Math.floor(Date.now() / 1000) - 61 * 86400)));
   check("link di piu' di 60 giorni fa: senza accesso", !sessione(r));
   r = await apri({ ...p, a: "https://sito-malevolo.example/" });
-  check("destinazione esterna: si resta su iattualita.it", r.headers.Location === "https://iattualita.it/", r.headers.Location);
+  check("destinazione esterna: si resta su iattualita.it", r.headers.Location === "https://iattualita.it/" + UTM, r.headers.Location);
   r = await apri({ ...p, a: "//sito-malevolo.example/articolo/1" });
-  check("destinazione con doppia barra: si resta su iattualita.it", r.headers.Location === "https://iattualita.it/", r.headers.Location);
+  check("destinazione con doppia barra: si resta su iattualita.it", r.headers.Location === "https://iattualita.it/" + UTM, r.headers.Location);
 
   iscritti[SUB].status = "unsubscribed";
   r = await apri(p);
-  check("chi si e' disiscritto: il link non fa piu' entrare", !sessione(r) && r.headers.Location.endsWith(percorso));
+  check("chi si e' disiscritto: il link non fa piu' entrare", !sessione(r) && r.headers.Location.endsWith(percorso + UTM));
   iscritti[SUB].status = "confirmed";
+
+  check("coda UTM: si aggiunge con ? su un indirizzo pulito", L.conUtm("https://iattualita.it/tg") === "https://iattualita.it/tg" + UTM);
+  check("coda UTM: con & se l'indirizzo ha gia' un ?", L.conUtm("https://iattualita.it/x?a=1") === "https://iattualita.it/x?a=1&utm_source=newsletter&utm_medium=email");
+  check("coda UTM: prima dell'ancora", L.conUtm("https://iattualita.it/x#video") === "https://iattualita.it/x" + UTM + "#video");
+  check("coda UTM: mai due volte", L.conUtm(L.conUtm("https://iattualita.it/")) === "https://iattualita.it/" + UTM);
 
   const html = L.digestHtml([{ id: 42, title: "Titolo", category: "Economia" }], "https://x/unsub", (a) => L.linkEntra(SUB, L.articlePath(a)));
   check("nel digest i link agli articoli sono quelli personali", (html.match(/functions\/entra\?s=/g) || []).length === 2);
