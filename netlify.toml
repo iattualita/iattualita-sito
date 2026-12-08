@@ -11,6 +11,13 @@
   publish = "dist"
   functions = "netlify/functions"
   edge_functions = "netlify/edge-functions"
+  # Il repository e' collegato anche a un secondo progetto Netlify, «iattualita»
+  # (iattualita.netlify.app, nessun dominio, nessuna variabile, nessun uso):
+  # ogni pubblicazione li' costava altri 15 crediti. Per quel progetto la build
+  # si salta (comando che esce con 0 = build ignorata, nessun credito); il sito
+  # vero (gilded-pixie-99203d, iattualita.it) continua a pubblicare. Deciso da
+  # Andre' l'8/12/2026. Per riattivarlo basta togliere questa riga.
+  ignore = '[ "$SITE_ID" = "f00d4e5b-2924-42b8-8f5a-25ce53d1d0cf" ]'
 
 # Fa in modo che aprendo direttamente iattualita.it/articolo/123/slug
 # Netlify serva l'app (index.html) invece di un errore 404.
