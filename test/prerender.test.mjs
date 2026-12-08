@@ -281,8 +281,18 @@ check("database giu' su una serie: shell con 200, non 500", rErr.status === 200,
 global.fetch = fetchBuono;
 console.log("");
 
-// ---- sitemap ----
-const xml = await (await sitemap()).text();
+// ---- sitemap: indice e tre sitemap figlie ----
+const smap = async (p) => (await sitemap(new Request("https://iattualita.it" + p))).text();
+const indice = await smap("/sitemap.xml");
+check("sitemap.xml e' un indice con articoli, pagine e meteo",
+  indice.includes("<sitemapindex") && ["/sitemap-articoli.xml", "/sitemap-pagine.xml", "/sitemap-meteo.xml"].every((f) => indice.includes("<loc>https://iattualita.it" + f + "</loc>")));
+const xmlPagine = await smap("/sitemap-pagine.xml");
+const xmlArticoli = await smap("/sitemap-articoli.xml");
+const xmlMeteo = await smap("/sitemap-meteo.xml");
+check("sitemap-articoli: solo articoli", xmlArticoli.includes("/articolo/42/") && !xmlArticoli.includes("/chi-siamo") && !xmlArticoli.includes("/meteo"));
+check("sitemap-meteo: hub, regioni e capoluoghi, niente comuni piccoli",
+  xmlMeteo.includes("<loc>https://iattualita.it/meteo</loc>") && xmlMeteo.includes("<loc>https://iattualita.it/meteo/campania</loc>") && xmlMeteo.includes("<loc>https://iattualita.it/meteo/campania/napoli</loc>") && !xmlMeteo.includes("/meteo/campania/maddaloni") && !xmlMeteo.includes("/articolo/"));
+const xml = xmlPagine + xmlArticoli;
 for (const p of ["/chi-siamo", "/standard-editoriali", "/rettifiche", "/trasparenza-ia", "/privacy", "/contatti", "/social", "/newsletter", "/archivio", "/numeri", "/produzioni"]) {
   check("sitemap contiene " + p, xml.includes("<loc>https://iattualita.it" + p + "</loc>"));
 }
