@@ -1,9 +1,19 @@
 // netlify/edge-functions/sitemap.js
 // Sitemap dinamica: le categorie vengono lette dal database, non da una lista fissa.
 // Aggiungendo una nuova categoria alle news, la sitemap si aggiorna da sola.
+//
+// Dall'8/12/2026 /sitemap.xml e' un indice con tre sitemap (deciso con Andre'
+// dopo aver visto Search Console: 11 pagine indicizzate su 8.310 inviate):
+//   /sitemap-articoli.xml  gli articoli
+//   /sitemap-pagine.xml    home, pagine istituzionali, autori, argomenti, serie
+//   /sitemap-meteo.xml     /meteo, le 20 regioni, i capoluoghi e i giorni
+// I ~7.800 comuni non capoluogo restano online e raggiungibili dalle pagine
+// delle regioni, ma fuori dalla sitemap: su un sito giovane tante pagine fatte
+// con lo stesso schema rallentano Google sugli articoli. In Search Console
+// basta l'indice gia' inviato; i conteggi escono divisi per sitemap.
 
 import { seriePath, slugify, STATIC_PAGES, AUTORI, autoreDaFirma, autorePath } from "../../shared/site-pages.js";
-import { METEO_REGIONI, urlDaGiorno, urlCitta, cittaSlug } from "../../shared/meteo-geo.js";
+import { METEO_REGIONI, urlDaGiorno, urlCitta } from "../../shared/meteo-geo.js";
 
 const SUPABASE_URL = "https://wzkshpgakvasqwrrgkgd.supabase.co";
 const SUPABASE_KEY = "sb_publishable_I3s4phA5Be9qnV4pLbWQMQ_8-IGUE-b";
@@ -25,22 +35,30 @@ function iso(d) {
 }
 
 export default async function handler(request) {
-  let news = [], meteo = [], comuni = [];
-  try {
-    // i comuni non capoluogo: dal file statico del sito stesso
-    const origine = request && request.url ? new URL(request.url).origin : SITE;
-    const rc = await fetch(origine + "/meteo-comuni.json");
-    if (rc.ok) { const jc = await rc.json(); comuni = (jc.comuni || []).filter((c) => !c[4]).map((c) => ({ reg: jc.regioni[c[1]], slug: c[3] || cittaSlug(c[0]) })); }
-  } catch (_) {
-    // senza comuni la sitemap esce lo stesso
+  const quale = request && request.url ? new URL(request.url).pathname : "/sitemap.xml";
+  const oggi = new Date().toISOString().slice(0, 10);
+
+  // L'indice: tre righe, senza chiedere niente al database.
+  if (quale === "/sitemap.xml") {
+    const figlie = ["/sitemap-articoli.xml", "/sitemap-pagine.xml", "/sitemap-meteo.xml"];
+    const indice =
+      '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+      figlie.map((f) => "  <sitemap><loc>" + SITE + f + "</loc><lastmod>" + oggi + "</lastmod></sitemap>").join("\n") +
+      "\n</sitemapindex>\n";
+    return new Response(indice, {
+      headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=0, s-maxage=3600" },
+    });
   }
-  try {
+
+  let news = [], meteo = [];
+  if (quale === "/sitemap-meteo.xml") try {
     const rm = await fetch(SUPABASE_URL + "/rest/v1/meteo_giorni?select=giorno,aggiornato_il&order=giorno.desc&limit=60", { headers: { apikey: SUPABASE_KEY } });
     if (rm.ok) meteo = await rm.json();
   } catch (_) {
     // senza meteo la sitemap esce lo stesso
   }
-  try {
+  if (quale !== "/sitemap-meteo.xml") try {
     const res = await fetch(
       SUPABASE_URL +
         "/rest/v1/news?select=id,title,category,serie,date,created_at,author_name&order=date.desc.nullslast,created_at.desc",
@@ -53,6 +71,7 @@ export default async function handler(request) {
 
   const urls = [];
 
+  if (quale === "/sitemap-pagine.xml") {
   // Home
   urls.push({ loc: SITE + "/", changefreq: "hourly", priority: "1.0" });
 
@@ -98,15 +117,6 @@ export default async function handler(request) {
   const series = [...new Set(news.map((n) => n.serie).filter(Boolean))].sort((a, b) =>
     a.localeCompare(b, "it")
   );
-  // /meteo e' l'hub del meteo giornaliero (non piu' la pagina della serie
-  // "Meteo"): si aggiorna ogni mattina, con le 20 pagine regione e i giorni.
-  const oggiMeteo = meteo[0] ? iso(meteo[0].aggiornato_il || meteo[0].giorno) : "";
-  urls.push({ loc: SITE + "/meteo", lastmod: oggiMeteo, changefreq: "daily", priority: "0.8" });
-  for (const r of METEO_REGIONI) urls.push({ loc: SITE + "/meteo/" + r.slug, lastmod: oggiMeteo, changefreq: "daily", priority: "0.6" });
-  for (const r of METEO_REGIONI) for (const c of r.citta) urls.push({ loc: SITE + urlCitta(r.slug, c), lastmod: oggiMeteo, changefreq: "daily", priority: "0.6" });
-  // tutti gli altri comuni (meteo-comuni.json, servito statico dallo stesso sito)
-  for (const c of comuni) urls.push({ loc: SITE + "/meteo/" + c.reg + "/" + c.slug, lastmod: oggiMeteo, changefreq: "daily", priority: "0.4" });
-  for (const m of meteo) urls.push({ loc: SITE + urlDaGiorno(m.giorno), lastmod: iso(m.aggiornato_il || m.giorno), changefreq: "monthly", priority: "0.4" });
 
   for (const s of series) {
     if (s === "Meteo") continue; // il suo indirizzo, /meteo, e' l'hub qui sopra
@@ -117,8 +127,21 @@ export default async function handler(request) {
     });
   }
 
+  }
+
+  if (quale === "/sitemap-meteo.xml") {
+    // /meteo e' l'hub del meteo giornaliero (non piu' la pagina della serie
+    // "Meteo"): si aggiorna ogni mattina, con le 20 pagine regione, i
+    // capoluoghi e i giorni. I comuni non capoluogo non entrano (vedi in cima).
+    const oggiMeteo = meteo[0] ? iso(meteo[0].aggiornato_il || meteo[0].giorno) : "";
+    urls.push({ loc: SITE + "/meteo", lastmod: oggiMeteo, changefreq: "daily", priority: "0.8" });
+    for (const r of METEO_REGIONI) urls.push({ loc: SITE + "/meteo/" + r.slug, lastmod: oggiMeteo, changefreq: "daily", priority: "0.6" });
+    for (const r of METEO_REGIONI) for (const c of r.citta) urls.push({ loc: SITE + urlCitta(r.slug, c), lastmod: oggiMeteo, changefreq: "daily", priority: "0.6" });
+    for (const m of meteo) urls.push({ loc: SITE + urlDaGiorno(m.giorno), lastmod: iso(m.aggiornato_il || m.giorno), changefreq: "monthly", priority: "0.4" });
+  }
+
   // Articoli
-  for (const n of news) {
+  if (quale === "/sitemap-articoli.xml") for (const n of news) {
     if (!n.id || !n.title) continue;
     urls.push({
       loc: SITE + "/articolo/" + n.id + "/" + slugify(n.title),
@@ -156,4 +179,4 @@ export default async function handler(request) {
   });
 }
 
-export const config = { path: "/sitemap.xml" };
+export const config = { path: ["/sitemap.xml", "/sitemap-articoli.xml", "/sitemap-pagine.xml", "/sitemap-meteo.xml"] };
