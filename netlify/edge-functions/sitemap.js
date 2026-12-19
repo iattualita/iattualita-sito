@@ -53,7 +53,9 @@ export default async function handler(request) {
 
   let news = [], meteo = [];
   if (quale === "/sitemap-meteo.xml") try {
-    const rm = await fetch(SUPABASE_URL + "/rest/v1/meteo_giorni?select=giorno,aggiornato_il&order=giorno.desc&limit=60", { headers: { apikey: SUPABASE_KEY } });
+    // niente giorni futuri (salvati in anticipo dal meteo del weekend e della settimana)
+    const oggi = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(new Date());
+    const rm = await fetch(SUPABASE_URL + "/rest/v1/meteo_giorni?select=giorno,aggiornato_il&giorno=lte." + oggi + "&order=giorno.desc&limit=60", { headers: { apikey: SUPABASE_KEY } });
     if (rm.ok) meteo = await rm.json();
   } catch (_) {
     // senza meteo la sitemap esce lo stesso

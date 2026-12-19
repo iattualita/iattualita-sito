@@ -917,8 +917,12 @@ export function MeteoPage({path,onNav}){
   const chiave=rt.tipo==="giorno"?rt.giorno:"ultimo";
   useEffect(()=>{
     let vivo=true; setStato(s=>({...s,carica:true,errore:null}));
-    const q= rt.tipo==="giorno" ? "select=*&giorno=eq."+rt.giorno : "select=*&order=giorno.desc&limit=1";
-    Promise.all([leggi(q), leggi("select=giorno,titolo&order=giorno.desc&limit=60"), (rt.tipo==="giorno"||rt.tipo==="citta"||rt.tipo==="comune")?Promise.resolve(null):caricaGeo()])
+    // L'hub ("il meteo di oggi") e l'archivio non devono mai prendere un giorno futuro: il meteo del
+    // weekend e quello della settimana salvano in anticipo anche i giorni dopo (19/12/2026: la pagina
+    // mostrava domenica 20 come "oggi" di sabato 19). Si prende l'ultimo giorno fino a oggi, ora italiana.
+    const fino="&giorno=lte."+oggiIt();
+    const q= rt.tipo==="giorno" ? "select=*&giorno=eq."+rt.giorno : "select=*"+fino+"&order=giorno.desc&limit=1";
+    Promise.all([leggi(q), leggi("select=giorno,titolo"+fino+"&order=giorno.desc&limit=60"), (rt.tipo==="giorno"||rt.tipo==="citta"||rt.tipo==="comune")?Promise.resolve(null):caricaGeo()])
       .then(([r,a,geo])=>{ if(vivo) setStato({carica:false,riga:r[0]||null,archivio:a,geo}); })
       .catch(e=>{ if(vivo) setStato({carica:false,errore:String(e)}); });
     return ()=>{ vivo=false; };
