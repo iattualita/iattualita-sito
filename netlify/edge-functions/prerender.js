@@ -962,7 +962,9 @@ ${prossimi ? `<h2 style="font-family:Anton,sans-serif;font-weight:400;font-size:
     let righe = [];
     try {
       righe = await sb("meteo_giorni?select=giorno,titolo,sottotitolo,zone,kpi,regioni,cover_url" + (citta ? ",punti" : "") + "&" +
-        (giorno ? "giorno=eq." + giorno : "order=giorno.desc&limit=1"));
+        (giorno ? "giorno=eq." + giorno
+          // mai un giorno futuro (il meteo del weekend e della settimana li salva in anticipo)
+          : "giorno=lte." + new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(new Date()) + "&order=giorno.desc&limit=1"));
     } catch {
       return shell(res, html);
     }
