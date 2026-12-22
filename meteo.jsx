@@ -233,6 +233,41 @@ function Stato({testo,errore,onRiprova}){
 }
 
 
+// Il voto del mese (Nicola, 23/12/2026): quante volte la previsione del giorno prima ha indovinato se avrebbe piovuto.
+// Lo calcola la funzione SQL meteo_voto() dai mesi finiti: esce da solo il primo del mese, anche quando e' brutto.
+// Se non c'e' ancora un mese intero, o la lettura non riesce, qui non compare niente.
+const a_mese=(m)=>(/^[aeiou]/.test(m)?"ad ":"a ")+m;
+const su100=(x,t)=>Math.round(100*x/t);
+function Voto(){
+  const [v,setV]=useState(null);
+  useEffect(()=>{
+    let vivo=true;
+    fetch(SUPA+"/rest/v1/rpc/meteo_voto",{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:"{}"})
+      .then(r=>r.ok?r.json():[]).then(a=>{ if(vivo&&Array.isArray(a)&&a.length) setV(a); }).catch(()=>{});
+    return ()=>{ vivo=false; };
+  },[]);
+  if(!v) return null;
+  const x=v[0], nome=MESI[Number(x.mese.slice(5,7))-1], prima=v.slice(1);
+  const voce={margin:0,fontSize:17,lineHeight:1.5,color:M.soft};
+  return <section style={{display:"flex",flexDirection:"column",gap:18}}>
+    <Intestazione titolo="Quante volte ci abbiamo preso" sotto={"Le nostre previsioni confrontate con il tempo che ha fatto davvero, "+nome+" "+x.mese.slice(0,4)}/>
+    <div style={{...card,display:"flex",flexWrap:"wrap",gap:"20px 36px",alignItems:"center",borderLeft:"6px solid "+M.gold}}>
+      <div style={{flex:"1 1 250px",display:"flex",flexDirection:"column",gap:6}}>
+        <span style={{fontFamily:"Anton",fontSize:40,lineHeight:1.1,color:M.navy}}>{su100(x.giuste,x.previsioni)} volte su 100</span>
+        <p style={voce}>{cap(a_mese(nome))} la previsione del giorno prima ha indovinato se avrebbe piovuto oppure no.</p>
+      </div>
+      <div style={{flex:"1 1 320px",display:"flex",flexDirection:"column",gap:8}}>
+        {x.bagnate>0&&<p style={voce}>Quando ha piovuto, l'avevamo detto <b>{x.bagnate_prese} volte su {x.bagnate}</b>.</p>}
+        <p style={voce}>Avevamo detto pioggia e non è arrivata: <b>{x.false_piogge} {x.false_piogge===1?"volta":"volte"}</b>.</p>
+        <p style={voce}>Sulla temperatura massima abbiamo sbagliato in media di <b>{virg(Number(x.errore_massima))} gradi</b>.</p>
+        <p style={voce}>Per confronto: dicendo ogni giorno «asciutto» si indovinava {su100(x.previsioni-x.bagnate,x.previsioni)} volte su 100.</p>
+      </div>
+    </div>
+    {prima.length>0&&<p style={{...voce,fontSize:15.5}}>Mesi precedenti: {prima.map(m=>MESI[Number(m.mese.slice(5,7))-1]+" "+m.mese.slice(0,4)+", "+su100(m.giuste,m.previsioni)+" su 100").join(" · ")}</p>}
+    <span style={{fontSize:14,lineHeight:1.5,color:M.gray,maxWidth:820}}>Il confronto è con le misure degli aeroporti di {x.citta} città, in {x.giorni} giorni: {x.previsioni} previsioni in tutto. Il voto esce ogni primo del mese, anche quando è brutto.</span>
+  </section>;
+}
+
 // Condividi: sul telefono il menu nativo (WhatsApp, Instagram, Telegram...), sul
 // computer WhatsApp, Facebook e "Copia link". Si condivide sempre un indirizzo che
 // non cambia (il giorno o la regione), non /meteo che domani mostra un altro meteo.
@@ -425,6 +460,7 @@ function Hub({riga,archivio,geo,onNav}){
       </div>
     </section>}
 
+    <Voto/>
     <Archivio archivio={archivio} onNav={onNav}/>
     <Fonti riga={riga}/>
   </React.Fragment>;
