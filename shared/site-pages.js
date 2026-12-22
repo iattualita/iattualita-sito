@@ -67,9 +67,9 @@ export function seriePath(s) {
 export const RUBRICHE = {
   "TG": {
     nome: "TGIAttualità",
-    giorno: "Ogni venerdì",
+    giorno: "Il telegiornale",
     title: "TG Iattualità · Il telegiornale del venerdì",
-    desc: "Il telegiornale settimanale di Iattualità: le cinque notizie della settimana in due minuti, con Lorenzo. Ogni venerdì, verificato con i dati.",
+    desc: "Il telegiornale settimanale di Iattualità: le cinque notizie della settimana in due minuti, con Lorenzo. Verificato con i dati.",
     intro: "Le cinque notizie che contano della settimana, raccontate in due minuti da Lorenzo. Ogni edizione ha il video e il testo completo, con le fonti."
   },
   "Meteo": {
