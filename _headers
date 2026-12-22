@@ -40,6 +40,13 @@
 /app.js
   Cache-Control: public, max-age=600, stale-while-revalidate=86400
 
+# Pagina della redazione: mai nei motori di ricerca, sempre l'ultima versione
+/redazione.html
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-cache
+/redazione.js
+  Cache-Control: no-cache
+
 # Risorse immutabili: cambiano solo se cambia il nome del file
 /favicon.ico
   Cache-Control: public, max-age=2592000

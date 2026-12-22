@@ -1167,6 +1167,8 @@ export const config = {
     "/app.js",
     "/metricool.js", // statistiche Metricool, caricato da index.html
     "/statistiche.js", // esclude dalle statistiche i dispositivi della redazione, caricato da index.html
+    "/redazione.html", // articoli dell'agente da leggere e pubblicare dal telefono
+    "/redazione.js",
     "/vendor/*",
     "/favicon.ico",
     "/favicon-192.png",
