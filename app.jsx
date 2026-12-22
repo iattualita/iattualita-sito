@@ -4,6 +4,7 @@
 // versione diversa da quella del lettore.
 import { slugify, SERIE_ALIAS, seriePath, SOCIALS, STATIC_PAGES, RUBRICHE, isRubrica, PRODUZIONI, mailtoProduzioni, fmtMigliaia, AUTORI, autoreDaFirma, autorePath } from "./shared/site-pages.js";
 import { paragrafiAnteprima } from "./shared/anteprima.js";
+import { tuttiAperti } from "./shared/apertura.js";
 import { MeteoPage, meteoRoute } from "./meteo.jsx";
 
 const { useState, useEffect } = React;
@@ -445,7 +446,8 @@ function App(){
       a=await apiGetArticle(articleId);
       if(a&&CORPO_SSR&&String(CORPO_SSR.id)===String(a.id)) a={...a,body:CORPO_SSR.html,completo:true};
       // Le rubriche libere (TG, meteo) la funzione le consegna anche senza accesso.
-      else if(a&&(lettore||isRubrica(a.serie))){
+      // Fino alla data di shared/apertura.js le consegna tutte a tutti.
+      else if(a&&(lettore||isRubrica(a.serie)||tuttiAperti())){
         const c=await apiCorpo(articleId);
         if(c.status===200) a={...a,body:c.body,completo:true};
         else if(c.status===401){ if(alive&&lettore)setLettore(false); }
@@ -507,7 +509,7 @@ function App(){
   const esci=async()=>{ setMenuOpen(false); await apiLettore("esci"); setLettore(false); note("Sei uscito."); };
   const eliminaAccount=async()=>{
     setMenuOpen(false);
-    if(!window.confirm("Vuoi cancellare il tuo account?\n\nPer leggere di nuovo gli articoli interi dovrai registrarti un'altra volta. La newsletter, se la ricevi, resta attiva: per disiscriverti usa il link in fondo a ogni email.")) return;
+    if(!window.confirm("Vuoi cancellare il tuo account?\n\n"+(tuttiAperti()?"":"Per leggere di nuovo gli articoli interi dovrai registrarti un'altra volta. ")+"La newsletter, se la ricevi, resta attiva: per disiscriverti usa il link in fondo a ogni email.")) return;
     const r=await apiLettore("elimina");
     if(r.ok||r.status===401){ setLettore(false); note("Account cancellato."); }
     else alert("Non siamo riusciti a cancellare l'account. Riprova tra poco o scrivici a redazione@iattualita.it.");
@@ -815,14 +817,15 @@ function ArticlePage({item,news,onOpen,loading,onBack,onCopy,note,onTopic,lettor
     const ld={ "@context":"https://schema.org","@type":"NewsArticle","headline":(item.title||"").slice(0,110),"description":desc,"datePublished":iso(item.date||item.created_at),"dateModified":iso(item.updated_at||item.date||item.created_at),"author":autoreLd(item.author_name),"publisher":{"@type":"Organization","name":"Iattualità","logo":{"@type":"ImageObject","url":"https://iattualita.it/favicon-192.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":articleFullUrl(item)},"articleSection":item.category,
       // Testo riservato ai lettori registrati: stessa dichiarazione del prerender.
       // Le rubriche (TG, meteo) sono libere.
-      ...(isRubrica(item.serie)?{"isAccessibleForFree":true}:{"isAccessibleForFree":false,"hasPart":{"@type":"WebPageElement","isAccessibleForFree":false,"cssSelector":".paywall"}}) };
+      ...(isRubrica(item.serie)||tuttiAperti()?{"isAccessibleForFree":true}:{"isAccessibleForFree":false,"hasPart":{"@type":"WebPageElement","isAccessibleForFree":false,"cssSelector":".paywall"}}) };
     if(item.image)ld.image=[item.image];
     let s=document.getElementById("ld-article"); if(!s){ s=document.createElement("script"); s.type="application/ld+json"; s.id="ld-article"; document.head.appendChild(s); } s.textContent=JSON.stringify(ld);
   } return ()=>{ document.title="Iattualità · L'informazione intelligente e in tempo reale"; const s=document.getElementById("ld-article"); if(s)s.remove(); }; },[item]);
   const backBtn=(<button onClick={onBack} style={{display:"inline-flex",alignItems:"center",gap:6,background:"none",border:"none",color:C.blueDeep,fontSize:14,fontWeight:700,cursor:"pointer",padding:"4px 0",marginBottom:12}}>‹ Torna alle news</button>);
   if(!item) return (<main style={{maxWidth:760,margin:"0 auto",padding:"40px 16px",textAlign:"center"}}>{loading? <ScheletroArticolo/> : <React.Fragment><div style={{fontFamily:"Anton",fontSize:22,color:C.navy,marginBottom:8}}>Articolo non trovato</div><p style={{color:C.gray,marginBottom:16,fontSize:14.5}}>Il link potrebbe non essere più valido.</p>{backBtn}</React.Fragment>}</main>);
   const yt=ytId(item.video);
-  const libera=isRubrica(item.serie);
+  const libera=isRubrica(item.serie);        // impaginazione da rubrica
+  const testoLibero=libera||tuttiAperti();   // si legge senza registrazione (shared/apertura.js)
   const share=()=>{ const url=articleFullUrl(item); if(navigator.share){ navigator.share({title:item.title,text:item.subtitle||"",url}).catch(()=>{}); } else { onCopy&&onCopy(item); } };
   return (
     <main style={{maxWidth:760,margin:"0 auto",padding:"18px 16px 8px"}}>
@@ -843,9 +846,11 @@ function ArticlePage({item,news,onOpen,loading,onBack,onCopy,note,onTopic,lettor
       {libera&&yt? <PlayerVerticale yt={yt} title={item.title} style={{marginBottom:18}}/>
         : (item.image||yt)&&<div style={{borderRadius:16,overflow:"hidden",marginBottom:18,background:C.navy}}>{item.image? <img src={imgCDN(item.image,900)} onError={e=>onImgErr(e,item.image)} alt={item.title} fetchpriority="high" decoding="async" style={{width:"100%",display:"block"}}/> : <img src={"https://img.youtube.com/vi/"+yt+"/hqdefault.jpg"} alt={item.title} decoding="async" style={{width:"100%",display:"block"}}/>}</div>}
       {item.completo
-        ? ((item.body&&item.body.trim())? <div className={libera?"article-body":"article-body paywall"} style={{fontSize:17,color:C.navySoft,lineHeight:1.7}} dangerouslySetInnerHTML={{__html:sanitizeHtml(item.body)}}/> : item.summary? <div className={libera?undefined:"paywall"} style={{fontSize:17,color:C.navySoft,lineHeight:1.7,whiteSpace:"pre-line"}}>{item.summary}</div> : null)
-        : libera ? <TestoInArrivo item={item} onRiprova={onRiprova}/>
+        ? ((item.body&&item.body.trim())? <div className={testoLibero?"article-body":"article-body paywall"} style={{fontSize:17,color:C.navySoft,lineHeight:1.7}} dangerouslySetInnerHTML={{__html:sanitizeHtml(item.body)}}/> : item.summary? <div className={testoLibero?undefined:"paywall"} style={{fontSize:17,color:C.navySoft,lineHeight:1.7,whiteSpace:"pre-line"}}>{item.summary}</div> : null)
+        : testoLibero ? <TestoInArrivo item={item} onRiprova={onRiprova}/>
         : <AnteprimaBloccata item={item} lettore={lettore} onEntrato={onEntrato} onRiprova={onRiprova} onPage={onPage}/>}
+      {/* Articoli aperti a tutti: l'invito alla newsletter sta in fondo, dopo la lettura. */}
+      {item.completo&&!libera&&testoLibero&&!lettore&&!onEdit&&<div style={{marginTop:26}}><AccessoBox variante="fine" onEntrato={onEntrato} onPage={onPage}/></div>}
       {libera&&<a href={seriePath(item.serie)} onClick={e=>{ if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0) return; e.preventDefault(); onSerie&&onSerie(item.serie); }} style={{display:"inline-flex",alignItems:"center",gap:8,marginTop:20,background:RUBRICA_COL[item.serie]||C.navy,color:"#fff",padding:"11px 18px",borderRadius:10,textDecoration:"none",fontWeight:700,fontSize:14.5}}>{RUBRICHE[item.serie].nome}: tutte le edizioni <Ic n="enter" s={15} c="#fff"/></a>}
       {item.video&&yt&&!libera&&(isShortUrl(item.video)
         ? <PlayerVerticale yt={yt} title={item.title} style={{marginTop:20}}/>
@@ -1690,8 +1695,12 @@ const TESTI_ACCESSO={
   articolo:{titolo:"Continua a leggere",testo:"Iscriviti alla newsletter di Iattualità e leggi tutti gli articoli interi. Ti mandiamo un codice di 6 cifre per confermare l'email. Se sei già iscritto, usa la stessa email."},
   popup:{titolo:"Leggi Iattualità per intero",testo:"Iscriviti alla newsletter: ogni settimana le notizie verificate con i dati e, da subito, tutti gli articoli interi sul sito."},
   menu:{titolo:"Accedi o iscriviti",testo:"Scrivi la tua email: ti mandiamo un codice di 6 cifre. Vale sia per iscriverti la prima volta sia per rientrare."},
-  newsletter:{titolo:null,testo:null}
+  newsletter:{titolo:null,testo:null},
+  fine:{titolo:"Le notizie della settimana, in una sola email",testo:"Ogni domenica mattina gli articoli di Iattualità, verificati con i dati. Ti mandiamo un codice di 6 cifre per confermare l'indirizzo."}
 };
+// Nel periodo in cui gli articoli sono aperti a tutti non si puo' promettere
+// "gli articoli interi" in cambio dell'iscrizione: si leggono gia'.
+const POPUP_APERTO={titolo:"La newsletter di Iattualità",testo:"Ogni domenica mattina le notizie della settimana, verificate con i dati, in una sola email."};
 
 // Il modulo in due passi: email, poi codice. Lo stesso ovunque (fine
 // articolo, popup, menu, pagina Newsletter); cambiano solo i testi.
@@ -1700,7 +1709,8 @@ const TESTI_ACCESSO={
 // della redazione, 3 nov 2026). Non c'e' casella da spuntare: il modulo dice
 // in chiaro, prima dell'invio, che chiedere il codice vuol dire iscriversi.
 function AccessoBox({variante,onEntrato,onPage,compatto}){
-  const t=TESTI_ACCESSO[variante]||TESTI_ACCESSO.articolo;
+  const aperto=tuttiAperti();
+  const t=(aperto&&variante==="popup")?POPUP_APERTO:(TESTI_ACCESSO[variante]||TESTI_ACCESSO.articolo);
   const [passo,setPasso]=useState("email");   // email | codice
   const [email,setEmail]=useState("");
   const [trap,setTrap]=useState("");
@@ -1748,7 +1758,7 @@ function AccessoBox({variante,onEntrato,onPage,compatto}){
               </div>
               {err&&<div role="alert" style={erroreStyle}>{err}</div>}
               <button onClick={chiediCodice} disabled={!pronto||busy} style={{...bottoneStyle(pronto&&!busy)}}>{busy?"Invio del codice…":"Iscriviti e ricevi il codice"}</button>
-              <p style={{fontSize:12.5,color:C.gray,margin:0,lineHeight:1.5}}>Continuando ti iscrivi alla newsletter settimanale di Iattualità, che serve per leggere gli articoli interi. Puoi disiscriverti quando vuoi dal link in ogni email: gli articoli torneranno visibili in anteprima. Niente password, niente cessione a terzi. Dettagli nella {linkPrivacy(onPage)}.</p>
+              <p style={{fontSize:12.5,color:C.gray,margin:0,lineHeight:1.5}}>{aperto?"Continuando ti iscrivi alla newsletter settimanale di Iattualità. Puoi disiscriverti quando vuoi dal link in ogni email.":"Continuando ti iscrivi alla newsletter settimanale di Iattualità, che serve per leggere gli articoli interi. Puoi disiscriverti quando vuoi dal link in ogni email: gli articoli torneranno visibili in anteprima."} Niente password, niente cessione a terzi. Dettagli nella {linkPrivacy(onPage)}.</p>
             </div>
           </React.Fragment>
         : <div style={{display:"flex",flexDirection:"column",gap:12}}>
@@ -1823,7 +1833,7 @@ function IscrizioneUnClic({onFatto}){
 function AccessoModal({variante,onClose,onEntrato,onPage}){
   useEffect(()=>{ const k=(e)=>{ if(e.key==="Escape") onClose(); }; window.addEventListener("keydown",k); return ()=>window.removeEventListener("keydown",k); },[onClose]);
   return (<div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(14,17,23,.55)",zIndex:60,display:"flex",alignItems:"center",justifyContent:"center",padding:16,overflowY:"auto"}}>
-    <div role="dialog" aria-modal="true" aria-label={variante==="popup"?"Leggi Iattualità per intero":"Accedi o iscriviti"} onClick={e=>e.stopPropagation()} style={{width:"100%",maxWidth:420,background:C.card,borderRadius:18,padding:"18px 20px 20px",position:"relative",margin:"auto"}}>
+    <div role="dialog" aria-modal="true" aria-label={variante==="popup"?(tuttiAperti()?"La newsletter di Iattualità":"Leggi Iattualità per intero"):"Accedi o iscriviti"} onClick={e=>e.stopPropagation()} style={{width:"100%",maxWidth:420,background:C.card,borderRadius:18,padding:"18px 20px 20px",position:"relative",margin:"auto"}}>
       <button onClick={onClose} aria-label="Chiudi" style={{position:"absolute",top:10,right:10,background:"none",border:"none",cursor:"pointer",padding:6,display:"flex"}}><Ic n="x" s={22} c={C.navy}/></button>
       <div style={{paddingRight:26}}><AccessoBox variante={variante} onEntrato={onEntrato} onPage={onPage} compatto/></div>
       {variante==="popup"&&<button onClick={onClose} style={{display:"block",margin:"14px auto 0",background:"none",border:"none",color:C.gray,fontSize:13.5,fontWeight:600,cursor:"pointer",fontFamily:"Barlow"}}>Non ora, continuo a guardare</button>}

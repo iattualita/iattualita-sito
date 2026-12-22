@@ -1,3 +1,4 @@
+require("./_dopo-apertura.cjs"); // blocco acceso: vedi test/apertura.test.mjs per il periodo aperto
 // Accesso diretto dai link della newsletter (entra.js + linkEntra).
 process.env.LETTORI_SECRET = "segreto-di-prova-abbastanza-lungo";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "sb_secret_prova";

@@ -1,6 +1,7 @@
 // netlify/functions/articolo-completo.js
 // GET ?id=<articolo>  ->  { id, body } per chi ha fatto l'accesso, altrimenti 401.
-// Eccezione: le rubriche libere (TG e meteo) si consegnano a tutti.
+// Eccezioni: le rubriche libere (TG e meteo) si consegnano a tutti; fino alla
+// data di shared/apertura.js tutti gli articoli si consegnano a tutti.
 //
 // Dopo la migrazione 006 il testo integrale degli articoli (body e summary)
 // non e' piu' leggibile con la chiave pubblica del sito: lo legge solo il
@@ -32,9 +33,10 @@ exports.handler = async (event) => {
     // Senza accesso: si consegna il testo solo delle rubriche libere (TG e
     // meteo, vedi RUBRICHE in shared/site-pages.js). Per tutto il resto 401
     // come sempre, e nessun cookie viene toccato oltre a quello di uscita.
-    if (!sessione) {
+    if (!sessione || A.tuttiAperti()) {
       const articolo = await A.articoloCompleto(id);
-      if (articolo && A.serieLibera(articolo.serie)) return A.risposta(200, { id: articolo.id, body: corpo(articolo) });
+      if (!articolo && A.tuttiAperti()) return A.risposta(404, { error: "articolo" });
+      if (articolo && (A.tuttiAperti() || A.serieLibera(articolo.serie))) return A.risposta(200, { id: articolo.id, body: corpo(articolo) });
       return A.risposta(401, { error: "sessione" }, A.cookieUscita());
     }
 

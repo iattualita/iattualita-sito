@@ -1,3 +1,4 @@
+require("./_dopo-apertura.cjs"); // blocco acceso: vedi test/apertura.test.mjs per il periodo aperto
 // Esercita l'accesso dei lettori (codice a 6 cifre, sessione, testo integrale)
 // contro un finto Supabase e un finto Brevo tenuti in memoria: nessuna
 // chiamata esce davvero.

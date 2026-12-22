@@ -49,6 +49,11 @@ const COOKIE_SEGNALE = "iatt_lettore";
 const RUBRICHE_LIBERE = ["TG", "Meteo"];
 const serieLibera = (s) => RUBRICHE_LIBERE.indexOf(String(s || "")) >= 0;
 
+// Articoli aperti a tutti fino a questa data: uguale a shared/apertura.js,
+// lo controlla test/apertura.test.mjs.
+const APERTO_FINO = "2027-02-01T00:00:00+01:00";
+const tuttiAperti = (adesso = Date.now()) => adesso < Date.parse(APERTO_FINO);
+
 // Chiave per i limiti per provenienza. Un IPv6 domestico riceve di solito
 // un'intera rete /64 (miliardi di indirizzi): contare il singolo indirizzo
 // permetterebbe di aggirare il limite cambiandone uno a ogni richiesta.
@@ -312,7 +317,7 @@ function emailCodiceHtml(codice) {
 module.exports = {
   config: { SECRET },
   SESSIONE_S, RINNOVA_SOTTO_S, CODICE_TENTATIVI,
-  COOKIE_SESSIONE, COOKIE_SEGNALE, RUBRICHE_LIBERE, serieLibera,
+  COOKIE_SESSIONE, COOKIE_SEGNALE, RUBRICHE_LIBERE, serieLibera, APERTO_FINO, tuttiAperti,
   isUuid, nuovoCodice, impronta, confrontaImpronta,
   creaSessione, leggiSessione, leggiCookie, sessioneDaRichiesta,
   cookieAccesso, cookieUscita, risposta, richiestaDalSito, leggiJson,
