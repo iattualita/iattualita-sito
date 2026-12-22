@@ -23,6 +23,7 @@
 // questa funzione lo chiede solo per il crawler verificato.
 
 import { METEO_REGIONI, regioneDaSlug, giornoDaUrl, urlDaGiorno, cittaDaSlug, urlCitta } from "../../shared/meteo-geo.js";
+import { tuttiAperti } from "../../shared/apertura.js";
 import { slugify, SERIE_ALIAS, SOCIALS, STATIC_PAGES as PAGES, RUBRICHE, isRubrica, youtubeId, PRODUZIONI, mailtoProduzioni, fmtMigliaia, AUTORI, autoreDaFirma, autorePath } from "../../shared/site-pages.js";
 import { safeBody } from "../../shared/safe-body.js";
 import { paragrafiAnteprima } from "../../shared/anteprima.js";
@@ -278,7 +279,8 @@ function newsArticleLd(a, url, img, published, modified, desc) {
     // Il testo completo e' riservato ai lettori registrati: lo si
     // dichiara a Google, insieme alla parte della pagina che e' riservata.
     // Le rubriche (TG, meteo) invece sono libere per tutti.
-    ...(isRubrica(a.serie)
+    // Fino alla data di shared/apertura.js lo sono tutti gli articoli.
+    ...(isRubrica(a.serie) || tuttiAperti()
       ? { isAccessibleForFree: true }
       : {
           isAccessibleForFree: false,
@@ -319,19 +321,20 @@ function anteprimaHtml(a) {
 // completo: { body, summary } per il crawler verificato e, per le rubriche
 // libere (TG, meteo), per chiunque. Altrimenti null.
 function articleHtml(a, completo) {
-  const libera = isRubrica(a.serie);
+  const libera = isRubrica(a.serie);          // impaginazione da rubrica (video in alto, link alle edizioni)
+  const testoLibero = libera || tuttiAperti(); // il testo si legge senza registrazione
   const body = completo
     ? // data-corpo-completo: app.jsx lo raccoglie prima di montare React, cosi'
       // anche la pagina renderizzata da Google (che esegue JavaScript) mostra
       // il testo invece del blocco. Negli articoli riservati esiste solo
       // nella risposta al crawler; nelle rubriche libere c'e' per tutti, e
       // senza la classe .paywall, perche' non c'e' niente di riservato.
-      `<div class="${libera ? "article-body" : "paywall"}" data-corpo-completo data-articolo="${esc(a.id)}">${
+      `<div class="${testoLibero ? "article-body" : "paywall"}" data-corpo-completo data-articolo="${esc(a.id)}">${
         completo.body && completo.body.trim()
           ? safeBody(completo.body)
           : "<p>" + esc(completo.summary || "").replace(/\n/g, "<br>") + "</p>"
       }</div>`
-    : libera
+    : testoLibero
     ? // Testo non disponibile (chiave di servizio mancante): l'anteprima, ma
       // senza l'invito a registrarsi, che qui non avrebbe senso.
       paragrafiAnteprima(a.anteprima).map((p) => `<p style="margin:0 0 14px">${esc(p)}</p>`).join("")
@@ -1102,7 +1105,7 @@ ${corpo}
   // Testo integrale solo al crawler verificato. Per tutti gli altri, compresi
   // quelli che si spacciano per Googlebot, l'anteprima. Le rubriche libere
   // (TG, meteo) escono complete per chiunque.
-  const libera = isRubrica(a.serie);
+  const libera = isRubrica(a.serie) || tuttiAperti();
   let completo = null;
   if (libera || (await crawlerVerificato(request.headers.get("user-agent"), context.ip))) {
     completo = await sbTestoIntegrale(a.id);

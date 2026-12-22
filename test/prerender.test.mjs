@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import "./_dopo-apertura.cjs"; // blocco acceso: vedi test/apertura.test.mjs per il periodo aperto
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SHELL = fs.readFileSync(path.join(REPO, "index.html"), "utf8");
