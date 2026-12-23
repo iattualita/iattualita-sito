@@ -68,7 +68,7 @@ export default async () => {
     <title>Iattualità</title>
     <link>${SITE}</link>
     <atom:link href="${SITE}/rss.xml" rel="self" type="application/rss+xml"/>
-    <description>Informazione indipendente e in tempo reale, verificata con i dati. Geopolitica, inchieste e attualità.</description>
+    <description>Giornale online indipendente: ogni notizia controllata sulle fonti, con i numeri spiegati. Italia, mondo, economia e il meteo del tuo comune.</description>
     <language>it-IT</language>
     <lastBuildDate>${now}</lastBuildDate>
 ${entries}

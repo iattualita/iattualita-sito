@@ -291,7 +291,7 @@ const validEmail = (e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
 // marchio uscirebbe in un carattere di sistema qualsiasi. Come immagine e'
 // identico ovunque. Se le immagini sono bloccate resta il testo alternativo.
 // email-logo.png (solo il cerchio) lo usa la pagina riservata.
-const TESTATA_URL = process.env.EMAIL_HEADER_URL || (SITE_URL + "/email-testata.png");
+const TESTATA_URL = process.env.EMAIL_HEADER_URL || (SITE_URL + "/email-testata.png?v=2");
 const LOGO_URL = process.env.EMAIL_LOGO_URL || (SITE_URL + "/email-logo.png");
 const BLU_IA = "#1B9CD9";
 function emailHead(title){
@@ -301,7 +301,7 @@ function emailHead(title){
 function emailHeader(sottotitolo){
   return '<tr><td style="padding:0 12px 20px;font-family:Arial,Helvetica,sans-serif">'
     + '<a href="' + conUtm(SITE_URL + "/") + '" style="text-decoration:none;color:#16243F;font-size:24px;font-weight:bold">'
-    + '<img src="' + TESTATA_URL + '" width="325" height="70" alt="IAttualit&agrave; &middot; L\'informazione intelligente e in tempo reale" style="display:block;width:325px;max-width:100%;height:auto;border:0">'
+    + '<img src="' + TESTATA_URL + '" width="325" height="70" alt="IAttualit&agrave; &middot; Notizie verificate con i dati" style="display:block;width:325px;max-width:100%;height:auto;border:0">'
     + '</a>'
     + (sottotitolo ? '<div style="font-size:13px;font-weight:bold;color:#2A3A57;padding-top:14px">' + sottotitolo + '</div>' : '')
     + '</td></tr>';
