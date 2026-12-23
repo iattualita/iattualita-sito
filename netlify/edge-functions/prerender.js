@@ -738,15 +738,15 @@ ${list.length ? `<h2 style="font-family:Anton,sans-serif;font-weight:400;font-si
   // ---- NEWSLETTER ----
   if (segRaw === "newsletter") {
     const u = SITE + "/newsletter";
-    const t = "Newsletter · Iattualità";
+    const t = "La settimana in 5 notizie · la newsletter di Iattualità";
     const d =
-      "Iscriviti alla newsletter di Iattualità: il riepilogo delle notizie verificate con i dati, da una redazione indipendente.";
+      "La settimana in 5 notizie, verificate con i dati: ogni domenica mattina nella tua email, da una redazione indipendente.";
     const blk = "<!--OG_START-->\n" + pageOgBlock(t, d, u, webPageLd("Newsletter", d, u)) + "\n<!--OG_END-->";
     html = html.replace(/<!--OG_START-->[\s\S]*?<!--OG_END-->/, () => blk);
     html = inject(
       `${WRAP_OPEN}
 <p style="font-size:12px;color:#7A8499;margin:0 0 10px"><a href="/" style="color:#2C5AA0">Iattualità</a></p>
-<h1 ${H1}>Newsletter</h1>
+<h1 ${H1}>La settimana in 5 notizie</h1>
 <p style="font-size:19px;font-weight:700;color:#16243F">${esc(d)}</p>
 </div>`
     );
@@ -1169,6 +1169,8 @@ export const config = {
     "/statistiche.js", // esclude dalle statistiche i dispositivi della redazione, caricato da index.html
     "/redazione.html", // articoli dell'agente da leggere e pubblicare dal telefono
     "/redazione.js",
+    "/domenica.html", // la newsletter della domenica, da guardare e cambiare dal telefono
+    "/domenica.js",
     "/vendor/*",
     "/favicon.ico",
     "/favicon-192.png",

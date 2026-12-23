@@ -46,6 +46,11 @@
   Cache-Control: no-cache
 /redazione.js
   Cache-Control: no-cache
+/domenica.html
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-cache
+/domenica.js
+  Cache-Control: no-cache
 
 # Risorse immutabili: cambiano solo se cambia il nome del file
 /favicon.ico

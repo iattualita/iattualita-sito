@@ -184,7 +184,8 @@ function leggiJson(event) {
 const REST = L.REST;
 const H = (extra) => L.sbHeaders(extra);
 
-async function codiceSalva(email, hash, newsletter) {
+// extra: { meteo: {regione, slug} | null, fonte } — cosa si sta chiedendo insieme al codice (migrazione 019)
+async function codiceSalva(email, hash, newsletter, extra) {
   const r = await fetch(REST + "/codici_accesso?on_conflict=email", {
     method: "POST",
     headers: H({ Prefer: "resolution=merge-duplicates,return=minimal" }),
@@ -194,6 +195,7 @@ async function codiceSalva(email, hash, newsletter) {
       expires_at: new Date(Date.now() + CODICE_VALIDO_S * 1000).toISOString(),
       tentativi: 0,
       newsletter: !!newsletter,
+      ...(extra ? { meteo: extra.meteo || null, fonte: extra.fonte || null } : {}),
       created_at: new Date().toISOString()
     })
   });
@@ -219,13 +221,14 @@ async function codiceTentativo(email) {
 
 // Brucia il codice SOLO se e' ancora quello verificato. Se due richieste col
 // codice giusto arrivano insieme, una sola trova la riga: l'altra riceve
-// false, e il codice resta usato una volta sola.
+// null, e il codice resta usato una volta sola. Ritorna la riga: dentro c'e'
+// anche cosa si era chiesto (meteo, newsletter, da quale pagina).
 async function codiceConsuma(email, hash) {
   const r = await fetch(REST + "/codici_accesso?email=eq." + encodeURIComponent(email) + "&code_hash=eq." + hash, {
     method: "DELETE", headers: H({ Prefer: "return=representation" })
   });
   if (!r.ok) throw await L.sbError("codice consuma", r);
-  return (await r.json()).length > 0;
+  return (await r.json())[0] || null;
 }
 
 async function codiceCancella(email) {
@@ -277,7 +280,7 @@ async function articoloCompleto(id) {
 // click sul link del doppio opt-in, quindi l'iscrizione nasce confermata.
 //
 // Ritorna "iscritto" o "gia_iscritto".
-async function newsletterIscrivi(email) {
+async function newsletterIscrivi(email, fonte) {
   const ora = new Date().toISOString();
   const esiste = await L.sbSelectByEmail(email);
   if (esiste && esiste.status === "confirmed") return "gia_iscritto";
@@ -287,7 +290,7 @@ async function newsletterIscrivi(email) {
     const r = await fetch(REST + "/subscribers", {
       method: "POST",
       headers: H({ Prefer: "return=minimal" }),
-      body: JSON.stringify({ email, status: "confirmed", token: L.newToken(), confirmed_at: ora })
+      body: JSON.stringify({ email, status: "confirmed", token: L.newToken(), confirmed_at: ora, ...(fonte ? { fonte } : {}) })
     });
     if (!r.ok) throw await L.sbError("newsletter iscrivi", r);
   }
@@ -307,11 +310,11 @@ async function newsletterStato(email) {
 // Stesso stile spoglio della mail di conferma della newsletter: niente
 // immagini ne' pulsanti, perche' sono i segnali che spingono un messaggio
 // nella scheda Promozioni, dove un codice da usare subito non va visto tardi.
-function emailCodiceHtml(codice) {
-  return `<p>Ecco il tuo codice per entrare su IAttualità:</p>
+function emailCodiceHtml(codice, perMeteo) {
+  return `<p>${perMeteo ? "Ecco il codice per ricevere il meteo del tuo comune ogni mattina:" : "Ecco il tuo codice per entrare su IAttualità:"}</p>
 <p style="font-size:28px;font-weight:bold;letter-spacing:6px;font-family:Arial,Helvetica,sans-serif">${codice}</p>
 <p>Scrivilo nella pagina che hai aperto. Vale 30 minuti.</p>
-<p>Se non sei stato tu a chiederlo, ignora questa email: senza il codice nessuno può entrare con il tuo indirizzo.</p>`;
+<p>Se non sei stato tu a chiederlo, ignora questa email: ${perMeteo ? "senza il codice non riceverai niente." : "senza il codice nessuno può entrare con il tuo indirizzo."}</p>`;
 }
 
 module.exports = {

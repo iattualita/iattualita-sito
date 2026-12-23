@@ -20,6 +20,8 @@ const DA_PUBBLICARE = [
   "statistiche.js",   // esclude dalle statistiche i dispositivi della redazione
   "redazione.html",    // articoli dell'agente da leggere, correggere e pubblicare (dal telefono)
   "redazione.js",
+  "domenica.html",    // la newsletter della domenica, da guardare e cambiare (dal telefono)
+  "domenica.js",
   "_headers",
   "robots.txt",
   "llms.txt",

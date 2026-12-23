@@ -11,6 +11,7 @@
 //   - imposta il cookie di sessione
 const L = require("./_newsletter-lib");
 const A = require("./_lettori-lib");
+const W = require("./_meteo-mail-lib");
 
 // Contro chi prova codici a raffica su tanti indirizzi diversi: il limite
 // per indirizzo (5 tentativi per codice) non basterebbe da solo.
@@ -63,8 +64,22 @@ exports.handler = async (event) => {
     }
 
     // Il codice si usa una volta sola, anche con due richieste simultanee.
-    if (!(await A.codiceConsuma(email, hash)))
+    const chiesto = await A.codiceConsuma(email, hash);
+    if (!chiesto)
       return A.risposta(400, { error: "scaduto", message: SCADUTO });
+
+    // Dal riquadro del meteo (23/12/2026): si attiva il meteo, e la domenica
+    // solo se la casella era spuntata. Chi vuole solo il meteo non diventa
+    // un lettore registrato e non riceve altro.
+    let meteo;
+    if (chiesto.meteo) {
+      const s = await W.iscrivi(email, chiesto.meteo, chiesto.fonte);
+      if (!s) throw new Error("comune sparito: " + JSON.stringify(chiesto.meteo));
+      let subito = false;
+      try { subito = await W.prima(s); } catch (e) { console.warn("accesso-verifica, prima mail del meteo:", e && e.message); }
+      meteo = { nome: s.nome, subito };
+      if (!chiesto.newsletter) return A.risposta(200, { ok: true, meteo });
+    }
 
     const lettore = await A.lettoreAccesso(email);
     if (!lettore || !lettore.id) throw new Error("lettore non creato");
@@ -74,10 +89,10 @@ exports.handler = async (event) => {
     // sessione si apre lo stesso: all'apertura dell'articolo il sito propone
     // di completare l'iscrizione con un clic, senza rifare il codice.
     let newsletter;
-    try { newsletter = await A.newsletterIscrivi(email); }
+    try { newsletter = await A.newsletterIscrivi(email, chiesto.fonte); }
     catch (e) { console.error("accesso-verifica, newsletter:", e && e.message); newsletter = "errore"; }
 
-    return A.risposta(200, { ok: true, newsletter }, A.cookieAccesso(lettore.id));
+    return A.risposta(200, { ok: true, newsletter, ...(meteo ? { meteo } : {}) }, A.cookieAccesso(lettore.id));
   } catch (e) {
     console.error("accesso-verifica:", e && e.message);
     return A.risposta(500, { error: "server", message: "Qualcosa è andato storto. Riprova tra poco." });
