@@ -974,7 +974,7 @@ function RiceviMeteo({comune,pagina,onNav}){
       {avviso}
       <div style={{display:"flex",flexWrap:"wrap",gap:"0 16px",alignItems:"center"}}><p style={{...piccolo,flex:"1 1 260px"}}>{busy?"Controllo…":"Non la vedi? Su Gmail guarda in Aggiornamenti, Promozioni o Spam."}</p><button type="button" onClick={()=>{ setPasso("dati"); setErr(""); }} style={legame}>Cambia email</button>{ancora&&<button type="button" onClick={chiedi} disabled={busy} style={legame}>Rimanda il codice</button>}</div>
     </div>}
-    {passo==="fatto"&&<p style={{...testo,flex:"1 1 0"}} role="status">{fatto.subito?"Ti abbiamo appena mandato il meteo di oggi. Da domani lo ricevi ogni mattina.":"Da domani mattina ricevi il meteo di "+fatto.nome+" ogni giorno."}{dom?" E la domenica la settimana in 5 notizie.":""} Se finisce in Promozioni, spostala nella posta principale.</p>}
+    {passo==="fatto"&&<p style={{...testo,flex:"1 1 0"}} role="status">{fatto.subito?"Ti abbiamo appena mandato il meteo di oggi. Da domani lo ricevi ogni mattina.":"Da domani mattina ricevi il meteo di "+fatto.nome+" ogni giorno."}{dom?" E la domenica la settimana in 5 notizie.":""}</p>}
   </section>;
 }
 // una busta con il sole che spunta: stessi colori delle icone del meteo
