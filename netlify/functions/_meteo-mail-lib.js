@@ -102,15 +102,27 @@ async function previsioni(righe, g) {
 const REGIONI = { "valle-daosta": "Valle d'Aosta", "friuli-venezia-giulia": "Friuli Venezia Giulia", "trentino-alto-adige": "Trentino-Alto Adige", "emilia-romagna": "Emilia-Romagna" };
 const nomeRegione = (s) => REGIONI[s] || String(s).replace(/(^|-)([a-z])/g, (_, a, b) => (a ? " " : "") + b.toUpperCase());
 
+// Il bollettino della Protezione Civile esce il pomeriggio e vale anche per il giorno dopo: per oggi va bene
+// quello di ieri o uno di oggi. Con qualsiasi altra data (o senza) le allerte non si conoscono, e la mail lo dice:
+// un'allerta vecchia, o un silenzio che sembra «nessuna allerta», farebbero danni.
+const MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
+function allerteDiOggi(allerte, g) {
+  const m = /(\d{1,2})\s+([a-z]+)\s+(\d{4})/i.exec(String((allerte && allerte.bollettino) || ""));
+  if (!m || (allerte && allerte.errore)) return false;
+  const giorni = (Date.parse(g + "T00:00:00Z") - Date.UTC(Number(m[3]), MESI.indexOf(m[2].toLowerCase()), Number(m[1]))) / 864e5;
+  return giorni === 0 || giorni === 1;
+}
+
 function componi(s, dati, allerte) {
-  const a = ((allerte && allerte.regioni) || []).find((x) => x.slug === s.regione && x.livello && x.livello !== "verde");
+  const note = allerteDiOggi(allerte, dati.giorno);
+  const a = ((note && allerte.regioni) || []).find((x) => x.slug === s.regione && x.livello && x.livello !== "verde");
   const base = L.FN + "/meteo-mail?t=" + s.token;
   const stop = base;
   return {
     oggetto: M.oggetto(s.nome, dati), stop,
     html: M.meteoMail({
       nome: s.nome, dati, testata: L.emailHeader(""), head: L.emailHead("Il meteo di oggi, " + s.nome),
-      allerta: a ? { livello: a.livello, regione: nomeRegione(a.slug), testo: a.testo } : null, bollettino: allerte && allerte.bollettino,
+      allerta: a ? { livello: a.livello, regione: nomeRegione(a.slug), testo: a.testo } : null, allerteIgnote: !note,
       linkComune: L.conUtm(L.SITE_URL + "/meteo/" + s.regione + "/" + s.slug).replace("utm_source=newsletter", "utm_source=meteo-mail"),
       linkCambia: base + "&a=cambia", linkStop: stop
     })
@@ -154,6 +166,8 @@ async function giro(adesso, tempoMs) {
   }
   if (!coda.length) return out;
   const p = await previsioni(coda, g);
+  // bollettino in ritardo: si aspetta fino alle 7:20, poi si manda dicendo che manca
+  if (!allerteDiOggi(p.allerte, g) && t.min < 7 * 60 + 20) return { ...out, esito: "aspetto_le_allerte" };
   for (let i = 0; i < coda.length; i += 4) {
     if (Date.now() > scade || (out.fallite >= 4 && !out.inviate)) { out.esito = "da_finire"; break; }
     await Promise.all(coda.slice(i, i + 4).map(async (s) => {
@@ -175,4 +189,4 @@ async function perDomenica(emails, g) {
   return out;
 }
 
-module.exports = { comune, cercaComuni, iscrivi, perToken, ferma, cambia, previsioni, componi, manda, prima, giro, perDomenica, oggiRoma, oraRoma, slugDi, chiave, REDAZIONE, MITTENTE };
+module.exports = { comune, cercaComuni, iscrivi, perToken, ferma, cambia, previsioni, componi, manda, prima, giro, perDomenica, allerteDiOggi, oggiRoma, oraRoma, slugDi, chiave, REDAZIONE, MITTENTE };

@@ -23,7 +23,7 @@ global.fetch = async (url, o = {}) => {
   if (u.includes("/rpc/codice_tentativo")) { const c = db.codici.get(b.e); if (!c) return ris(200, []); c.tentativi++; return ris(200, [c]); }
   if (u.includes("/functions/v1/meteo-comuni")) { chiestoFresco++; return ris(200, { comune: { dati: giornata(oggi) } }); }
   if (u.includes("/codici_accesso")) { if (met === "POST") { db.codici.set(b.email, { ...b }); return ris(201, null); } if (met === "DELETE") { const e = eq(u, "email"), c = db.codici.get(e); if (c) db.codici.delete(e); return ris(200, c ? [c] : []); } }
-  if (u.includes("/meteo_giorni")) return ris(200, eq(u, "giorno") === db.giorno ? [{ giorno: oggi, punti: [{ nome: "Napoli", regione: "campania", ...giornata(null) }, { nome: "Aosta", regione: "valle-daosta", ...giornata(null) }], allerte: { bollettino: "Bollettino del 22 dicembre 2026", regioni: [{ slug: "campania", livello: "gialla", testo: "Allerta gialla per rischio idraulico." }] } }] : []);
+  if (u.includes("/meteo_giorni")) return ris(200, eq(u, "giorno") === db.giorno ? [{ giorno: oggi, punti: [{ nome: "Napoli", regione: "campania", ...giornata(null) }, { nome: "Aosta", regione: "valle-daosta", ...giornata(null) }], allerte: { bollettino: db.bollettino || "Bollettino del 22 dicembre 2026 ore 14:22", regioni: [{ slug: "campania", livello: "gialla", testo: "Allerta gialla per rischio idraulico." }] } }] : []);
   if (u.includes("/meteo_comuni")) {
     if (u.includes("select=dati")) return ris(200, [{ dati: db.dati[eq(u, "slug")] || null }]);
     const like = (u.match(/slug=like\.([^&]+)/) || [])[1];
@@ -61,7 +61,7 @@ const dalSito = (b) => ({ httpMethod: "POST", headers: { "content-type": "applic
   ok("secondo giro: nessun doppione", (await W.giro(ALLE("05:50"))).inviate === 0 && mail.length === 3);
   const na = mail.find((m) => m.to[0].email.startsWith("napoli")), ca = mail.find((m) => m.to[0].email.startsWith("casoria")), ao = mail.find((m) => m.to[0].email.startsWith("aosta"));
   ok("l'oggetto dice già tutto", na.subject === "☀️ Napoli, oggi 11°/16°: niente pioggia prevista" && /ombrello: pioggia al mattino e in serata/.test(ca.subject), [na.subject, ca.subject]);
-  ok("l'allerta solo a chi sta in quella regione", na.htmlContent.includes("Allerta gialla in Campania") && !ao.htmlContent.includes("Allerta"));
+  ok("l'allerta solo a chi sta in quella regione", na.htmlContent.includes("Oggi allerta gialla in Campania") && na.htmlContent.includes("valida per oggi mercoledì 23 dicembre") && !ao.htmlContent.includes("Allerta"));
   ok("il capoluogo prende i dati giusti", ao.subject.includes("Aosta"));
   ok("Gmail può fermare il meteo con un clic", na.headers["List-Unsubscribe"].includes("/meteo-mail?t=" + db.mm[0].token) && na.headers["List-Unsubscribe-Post"]);
   ok("i link sono i suoi", na.htmlContent.includes("/meteo/campania/napoli?utm_source=meteo-mail") && na.htmlContent.includes(db.mm[0].token));
@@ -69,12 +69,17 @@ const dalSito = (b) => ({ httpMethod: "POST", headers: { "content-type": "applic
   reset(); iscritto("sora"); r = await W.giro(ALLE("05:40"));
   ok("dato di ieri: si chiede quello di oggi e poi si manda", r.inviate === 1 && chiestoFresco === 1, r);
   reset(); iscritto("napoli"); db.giorno = "2026-12-22"; db.dati.napoli = giornata("2026-12-22"); const vera = global.fetch; global.fetch = async (u, o) => String(u).includes("/functions/v1/") ? ris(200, { comune: { dati: null } }) : vera(u, o);
-  r = await W.giro(ALLE("05:40")); global.fetch = vera;
+  r = await W.giro(ALLE("06:30")); global.fetch = vera;
   ok("senza il dato di oggi non parte niente e si riprova", r.inviate === 0 && r.senza_dati === 1 && db.mm[0].ultimo_invio === null, r);
   reset(); iscritto("napoli"); brevoGiu = true; r = await W.giro(ALLE("05:40")); const libero = db.mm[0].ultimo_invio === null; brevoGiu = false;
   ok("Brevo rifiuta: resta in coda e parte al giro dopo", r.fallite === 1 && libero && (await W.giro(ALLE("05:50"))).inviate === 1, r);
   reset(); for (let i = 0; i < 240; i++) iscritto("napoli", { email: "n" + i + "@esempio.it" }); r = await W.giro(ALLE("05:40"), 1e6);
   ok("oltre il tetto si ferma a 230", r.inviate === 230 && r.oltre_il_tetto === 10 && (await W.giro(ALLE("05:50"), 1e6)).inviate === 0, r);
+
+  reset(); iscritto("napoli"); db.bollettino = "Bollettino del 21 dicembre 2026 ore 14:31";
+  r = await W.giro(ALLE("05:40")); ok("bollettino vecchio: si aspetta", r.esito === "aspetto_le_allerte" && !mail.length, r);
+  await W.giro(ALLE("06:30")); ok("  ^ poi parte senza l'allerta vecchia, e lo dice", mail.length === 1 && !mail[0].htmlContent.includes("allerta gialla") && mail[0].htmlContent.includes("non abbiamo ancora il bollettino"));
+  ok("il bollettino vale il giorno dopo, anche a capodanno", W.allerteDiOggi({ bollettino: "Bollettino del 31 dicembre 2026 ore 14:00" }, "2027-01-01") && !W.allerteDiOggi({ bollettino: "Bollettino del 24 dicembre 2026 ore 14:00" }, "2026-12-26") && !W.allerteDiOggi(null, "2026-12-23"));
 
   // ---------- iscriversi ----------
   reset(); const cod = () => mail[mail.length - 1].subject.slice(0, 6);
