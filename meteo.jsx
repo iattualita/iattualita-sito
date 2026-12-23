@@ -894,8 +894,8 @@ function Comune({slug,cs,onNav}){
 }
 
 // ---------- Il meteo del comune via mail, ogni mattina (23/12/2026) ----------
-// Due passi come l'accesso dei lettori: comune ed email, poi il codice di 6 cifre. La domenica in 5 notizie e'
-// una casella a parte, mai spuntata da sola. Da dove arriva chi si iscrive: l'etichetta utm del primo indirizzo aperto.
+// Due passi come l'accesso dei lettori: comune ed email, poi il codice di 6 cifre. La domenica in 5 notizie
+// si chiede dopo, con un pulsante: serve un si' esplicito. Da dove arriva chi si iscrive: l'etichetta utm del primo indirizzo aperto.
 const ARRIVO=(()=>{ try{ return new URLSearchParams(window.location.search).get("utm_source")||""; }catch(e){ return ""; } })();
 const segna=(e)=>{ try{ window.umami&&window.umami.track&&window.umami.track(e); }catch(x){} };
 const campo={width:"100%",boxSizing:"border-box",border:"none",borderRadius:10,padding:"0 14px",fontSize:16.5,fontFamily:"Barlow",color:M.ink,background:"#fff"};
@@ -906,7 +906,7 @@ async function manda(fn,dati){
 }
 function RiceviMeteo({comune,pagina,onNav}){
   const [c,setC]=useState(comune||null), [q,setQ]=useState(""), [cerco,setCerco]=useState(false);
-  const [email,setEmail]=useState(""), [trap,setTrap]=useState(""), [dom,setDom]=useState(false);
+  const [email,setEmail]=useState(""), [trap,setTrap]=useState(""), [dom,setDom]=useState("");
   const [passo,setPasso]=useState("dati"), [codice,setCodice]=useState(""), [busy,setBusy]=useState(false), [err,setErr]=useState(""), [fatto,setFatto]=useState(null), [ancora,setAncora]=useState(false), [aperto,setAperto]=useState(()=>window.location.hash==="#ricevi");
   const box=useRef(null), cod=useRef(null), cer=useRef(null);
   const tutti=useComuni(cerco), n=normC(q);
@@ -919,7 +919,7 @@ function RiceviMeteo({comune,pagina,onNav}){
     if(!c){ setErr("Scegli il tuo comune."); cer.current&&cer.current.focus(); return; }
     if(!pronto){ setErr("Controlla l'indirizzo email."); return; }
     setBusy(true); setErr("");
-    try{ await manda("accesso-codice",{email:email.trim().toLowerCase(),website:trap,meteo:{regione:c.reg,slug:c.slug},newsletter:dom,fonte:"meteo-"+pagina+(ARRIVO?":"+ARRIVO:"")}); setCodice(""); setPasso("codice"); segna("meteo_mail_codice"); }
+    try{ await manda("accesso-codice",{email:email.trim().toLowerCase(),website:trap,meteo:{regione:c.reg,slug:c.slug},newsletter:false,fonte:"meteo-"+pagina+(ARRIVO?":"+ARRIVO:"")}); setCodice(""); setPasso("codice"); segna("meteo_mail_codice"); }
     catch(e){ setErr(e.message); }
     setBusy(false);
   };
@@ -928,6 +928,11 @@ function RiceviMeteo({comune,pagina,onNav}){
     try{ const d=await manda("accesso-verifica",{email:email.trim().toLowerCase(),codice:v}); setFatto(d.meteo||{nome:c.nome}); setPasso("fatto"); segna("meteo_mail_iscrizione"); }
     catch(e){ setErr(e.message); setCodice(""); setAncora(true); }
     setBusy(false);
+  };
+  const siDomenica=async()=>{
+    setDom("attendi");
+    try{ const r=await fetch("/.netlify/functions/meteo-mail?t="+encodeURIComponent(fatto.gettone)+"&a=domenica",{method:"POST"}); if(!r.ok) throw 0; setDom("si"); segna("newsletter_iscrizione"); }
+    catch(e){ setDom("errore"); }
   };
   const largo=useLargo(980), chiuso=!largo&&!aperto&&passo==="dati";
   const bottone={border:"none",borderRadius:10,padding:"0 22px",height:50,fontSize:16.5,fontWeight:700,fontFamily:"Barlow",background:M.blue,color:"#fff",cursor:"pointer",whiteSpace:"nowrap",opacity:busy?.7:1,...(largo?{}:{width:"100%"})};
@@ -962,7 +967,6 @@ function RiceviMeteo({comune,pagina,onNav}){
       <input type="text" name="website" value={trap} onChange={e=>setTrap(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" style={{position:"absolute",left:-9999,width:1,height:1,opacity:0}}/>
       {avviso}
       <div style={{display:"flex",flexDirection:largo?"row":"column",justifyContent:"space-between",gap:largo?16:6,alignItems:largo?"center":"flex-start"}}>
-        <label style={{display:"flex",gap:8,alignItems:"center",fontSize:14.5,lineHeight:1.35,color:M.navy,cursor:"pointer",padding:"3px 0"}}><input type="checkbox" checked={dom} onChange={e=>setDom(e.target.checked)} style={{width:18,height:18,margin:0,flex:"none",accentColor:M.blue}}/>Anche la settimana in 5 notizie, la domenica</label>
         <p style={piccolo}>Confermi con un codice, smetti con un clic. <a href="/privacy" style={{color:M.gray}}>Privacy</a></p>
       </div>
     </div>}
@@ -974,7 +978,14 @@ function RiceviMeteo({comune,pagina,onNav}){
       {avviso}
       <div style={{display:"flex",flexWrap:"wrap",gap:"0 16px",alignItems:"center"}}><p style={{...piccolo,flex:"1 1 260px"}}>{busy?"Controllo…":"Non la vedi? Su Gmail guarda in Aggiornamenti, Promozioni o Spam."}</p><button type="button" onClick={()=>{ setPasso("dati"); setErr(""); }} style={legame}>Cambia email</button>{ancora&&<button type="button" onClick={chiedi} disabled={busy} style={legame}>Rimanda il codice</button>}</div>
     </div>}
-    {passo==="fatto"&&<p style={{...testo,flex:"1 1 0"}} role="status">{fatto.subito?"Ti abbiamo appena mandato il meteo di oggi. Da domani lo ricevi ogni mattina.":"Da domani mattina ricevi il meteo di "+fatto.nome+" ogni giorno."}{dom?" E la domenica la settimana in 5 notizie.":""}</p>}
+    {passo==="fatto"&&<div style={{flex:"1 1 0",minWidth:0,display:"flex",flexDirection:"column",gap:12}}>
+      <p style={testo} role="status">{fatto.subito?"Ti abbiamo appena mandato il meteo di oggi. Da domani lo ricevi ogni mattina.":"Da domani mattina ricevi il meteo di "+fatto.nome+" ogni giorno."}</p>
+      {fatto.gettone&&!fatto.domenica&&<div style={{...riga,borderTop:"1px solid rgba(22,36,63,.14)",paddingTop:12}}>
+        {dom==="si"?<p style={{...testo,color:M.navy,fontWeight:700}} role="status">Perfetto: le 5 notizie arrivano domenica mattina.</p>
+          :<React.Fragment><p style={{...testo,...pezzo,color:M.navy,fontWeight:700}}>Vuoi anche le 5 notizie della settimana, la domenica?{dom==="errore"&&<span role="alert" style={{display:"block",color:"#9B1C14",fontSize:14}}>Non è riuscito, riprova.</span>}</p>
+            <button type="button" onClick={siDomenica} disabled={dom==="attendi"} style={bottone}>{dom==="attendi"?"Un momento…":"Sì, mandamele"}</button></React.Fragment>}
+      </div>}
+    </div>}
   </section>;
 }
 // una busta con il sole che spunta: stessi colori delle icone del meteo
