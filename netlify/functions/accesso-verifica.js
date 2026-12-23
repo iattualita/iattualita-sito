@@ -77,7 +77,10 @@ exports.handler = async (event) => {
       if (!s) throw new Error("comune sparito: " + JSON.stringify(chiesto.meteo));
       let subito = false;
       try { subito = await W.prima(s); } catch (e) { console.warn("accesso-verifica, prima mail del meteo:", e && e.message); }
-      meteo = { nome: s.nome, subito };
+      // il gettone serve al pulsante «Sì, mandamele» della conferma: lo riceve solo chi ha appena digitato il codice
+      let domenica = true;
+      try { domenica = (await W.conDomenica(email)).has(email); } catch (e) { console.warn("accesso-verifica, domenica:", e && e.message); }
+      meteo = { nome: s.nome, subito, domenica, gettone: s.token };
       if (!chiesto.newsletter) return A.risposta(200, { ok: true, meteo });
     }
 

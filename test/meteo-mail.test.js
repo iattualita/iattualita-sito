@@ -39,6 +39,7 @@ global.fetch = async (url, o = {}) => {
   if (u.includes("/lettori")) { const r = { id: uid(), email: b.email }; db.lettori.push(r); return ris(200, [r]); }
   if (u.includes("/subscribers")) {
     if (met === "POST") { db.subs.push({ id: uid(), ...b }); return ris(201, null); }
+    if (u.includes("status=in.")) return ris(200, db.subs.filter((x) => x.status !== "pending" && (!eq(u, "email") || eq(u, "email") === x.email)));
     const v = db.subs.filter((x) => ["id", "email", "status"].every((k) => !eq(u, k) || eq(u, k) === x[k]) && (!u.includes("benvenuto_at=is.null") || !x.benvenuto_at));
     if (met === "PATCH") v.forEach((x) => Object.assign(x, b)); return ris(200, v);
   }
@@ -114,6 +115,20 @@ const dalSito = (b) => ({ httpMethod: "POST", headers: { "content-type": "applic
   await mailFn.handler({ httpMethod: "POST", queryStringParameters: q });
   ok("il pulsante lo ferma", f.stato === "fermo");
   ok("token sbagliato: pagina di errore", (await mailFn.handler({ httpMethod: "POST", queryStringParameters: { t: uid() } })).statusCode === 404);
+
+  // ---------- «Vuoi anche le 5 notizie?» ----------
+  reset(); await codiceFn.handler(dalSito({ email: "a@b.it", meteo: { regione: "lazio", slug: "sora" } }));
+  d = JSON.parse((await verificaFn.handler(dalSito({ email: "a@b.it", codice: cod() }))).body);
+  ok("solo meteo: si propone la domenica", d.meteo.domenica === false && !!d.meteo.gettone && !db.subs.length, d);
+  await mailFn.handler({ httpMethod: "GET", queryStringParameters: { t: d.meteo.gettone, a: "domenica" } }); const prima = db.subs.length;
+  x = await mailFn.handler({ httpMethod: "POST", queryStringParameters: { t: d.meteo.gettone, a: "domenica" } });
+  ok("  ^ aprire il link non iscrive, il pulsante sì", prima === 0 && x.statusCode === 200 && db.subs.length === 1 && db.subs[0].status === "confirmed" && db.subs[0].fonte === "meteo");
+  ok("  ^ e il meteo resta acceso", db.mm[0].stato === "attivo");
+  reset(); iscritto("napoli"); iscritto("aosta"); iscritto("casoria"); db.subs = [{ id: uid(), email: "napoli@esempio.it", status: "confirmed" }, { id: uid(), email: "aosta@esempio.it", status: "unsubscribed" }];
+  const invitati = () => mail.filter((m) => m.htmlContent.includes("Sì, mandamele")).map((m) => m.to[0].email).join();
+  await W.giro(ALLE("05:40")); ok("di mercoledì niente invito", mail.length === 3 && invitati() === "");
+  mail = []; db.giorno = "2026-12-24"; db.bollettino = "Bollettino del 23 dicembre 2026 ore 14:00"; db.dati.casoria = giornata("2026-12-24");
+  await W.giro(new Date("2026-12-24T05:40:00Z")); ok("di giovedì solo a chi non è iscritto e non se n'è andato", mail.length === 3 && invitati() === "casoria@esempio.it", invitati());
 
   // ---------- la domenica ----------
   reset(); db.subs = [{ id: uid(), email: "napoli@esempio.it", token: "t1", status: "confirmed", last_digest_at: null }, { id: uid(), email: "z@z.it", token: "t2", status: "confirmed", last_digest_at: null }];

@@ -4,9 +4,12 @@
 //   POST ?t=…            ferma il meteo. È anche l'«Annulla iscrizione» di Gmail (List-Unsubscribe-Post)
 //   GET  ?t=…&a=cambia   scegli un altro comune: si scrive il nome, si tocca quello giusto. Senza JavaScript.
 //   POST ?t=…&a=cambia   salva il comune scelto (campo c = regione/comune)
-// La domenica in 5 notizie è un'altra lista: qui non si tocca.
+//   GET  ?t=…&a=domenica «Vuoi anche le 5 notizie?»: un pulsante. POST: iscrive alla domenica. L'indirizzo è già
+//        verificato (codice di 6 cifre), e il sì lo dà il clic. Dal sito la POST arriva dal riquadro del meteo.
+// Fermare il meteo non ferma la domenica in 5 notizie: è un'altra lista.
 const L = require("./_newsletter-lib");
 const W = require("./_meteo-mail-lib");
+const A = require("./_lettori-lib");
 
 const esc = (t) => String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const BOTTONE = "display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:14px 16px;border:1px solid #D5D0C4;border-radius:11px;background:#fff;color:#16243F;font-family:inherit;font-size:17px;font-weight:700;text-align:left;cursor:pointer";
@@ -34,6 +37,12 @@ exports.handler = async (event) => {
       const lista = trovati.length ? '<form method="post" action="' + io + '&amp;a=cambia">' + trovati.map((c) => '<button name="c" value="' + esc(c.regione + "/" + c.slug) + '" style="' + BOTTONE + '">' + esc(c.nome) + ' <span style="font-weight:400;color:#5B6880">(' + esc(c.prov) + ")</span></button>").join("") + "</form>"
         : cerca ? "<p>Nessun comune con questo nome. Prova con le prime lettere.</p>" : "";
       return pagina(200, "Cambia comune", "Adesso ricevi il meteo di <b>" + esc(s.nome) + "</b>." + modulo + lista);
+    }
+
+    if (q.a === "domenica") {
+      if (!post) return pagina(200, "Le 5 notizie della settimana", "Ogni domenica mattina nella tua posta, verificate con i dati. Ti disiscrivi quando vuoi.", { url: io + "&amp;a=domenica", label: "Sì, mandamele" });
+      const e = await A.newsletterIscrivi(s.email, "meteo");
+      return pagina(200, e === "gia_iscritto" ? "La ricevi già" : "Fatto", "La settimana in 5 notizie arriva ogni domenica mattina.");
     }
 
     if (s.stato === "fermo") return pagina(200, "Meteo già fermato", "Non ti mandiamo più il meteo. Puoi riattivarlo quando vuoi da iattualita.it/meteo.");

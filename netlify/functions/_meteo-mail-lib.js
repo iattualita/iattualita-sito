@@ -113,7 +113,13 @@ function allerteDiOggi(allerte, g) {
   return giorni === 0 || giorni === 1;
 }
 
-function componi(s, dati, allerte) {
+// Chi ha gia' a che fare con la domenica: gli iscritti, e chi se n'e' andato. A nessuno dei due si chiede di iscriversi.
+async function conDomenica(email) {
+  const r = await leggi("/subscribers?select=email&status=in.(confirmed,unsubscribed)" + (email ? "&email=eq." + encodeURIComponent(email) : "&limit=5000"));
+  return new Set(r.map((x) => x.email));
+}
+
+function componi(s, dati, allerte, invito) {
   const note = allerteDiOggi(allerte, dati.giorno);
   const a = ((note && allerte.regioni) || []).find((x) => x.slug === s.regione && x.livello && x.livello !== "verde");
   const base = L.FN + "/meteo-mail?t=" + s.token;
@@ -124,17 +130,17 @@ function componi(s, dati, allerte) {
       nome: s.nome, dati, testata: L.emailHeader(""), head: L.emailHead("Il meteo di oggi, " + s.nome),
       allerta: a ? { livello: a.livello, regione: nomeRegione(a.slug), testo: a.testo } : null, allerteIgnote: !note,
       linkComune: L.conUtm(L.SITE_URL + "/meteo/" + s.regione + "/" + s.slug).replace("utm_source=newsletter", "utm_source=meteo-mail"),
-      linkCambia: base + "&a=cambia", linkStop: stop
+      linkCambia: base + "&a=cambia", linkDomenica: invito ? base + "&a=domenica" : null, linkStop: stop
     })
   };
 }
 
 // Prenota, manda, e se non parte libera: due giri insieme non mandano mai due mail allo stesso indirizzo.
-async function manda(s, dati, allerte, g) {
+async function manda(s, dati, allerte, g, invito) {
   const presa = await cambiaRighe("id=eq." + s.id + "&stato=eq.attivo&or=(ultimo_invio.is.null,ultimo_invio.lt." + g + ")", { ultimo_invio: g });
   if (!presa.length) return false;
   try {
-    const m = componi(s, dati, allerte);
+    const m = componi(s, dati, allerte, invito);
     await L.brevoSend(s.email, m.oggetto, m.html, null, MITTENTE, m.stop);
     return true;
   } catch (e) {
@@ -166,6 +172,9 @@ async function giro(adesso, tempoMs) {
   }
   if (!coda.length) return out;
   const p = await previsioni(coda, g);
+  // l'invito alla domenica solo da giovedi' a sabato: tutti i giorni stancherebbe
+  let gia = null;
+  if (["Thu", "Fri", "Sat"].includes(t.giorno)) { try { gia = await conDomenica(); } catch (e) { console.warn("meteo-mail, invito domenica:", e && e.message); } }
   // bollettino in ritardo: si aspetta fino alle 7:20, poi si manda dicendo che manca
   if (!allerteDiOggi(p.allerte, g) && t.min < 7 * 60 + 20) return { ...out, esito: "aspetto_le_allerte" };
   for (let i = 0; i < coda.length; i += 4) {
@@ -173,7 +182,7 @@ async function giro(adesso, tempoMs) {
     await Promise.all(coda.slice(i, i + 4).map(async (s) => {
       const d = p.dati.get(chiave(s));
       if (!d) { out.senza_dati++; return; }
-      try { if (await manda(s, d, p.allerte, g)) out.inviate++; }
+      try { if (await manda(s, d, p.allerte, g, !!gia && !gia.has(s.email))) out.inviate++; }
       catch (e) { out.fallite++; console.warn("meteo-mail, invio non riuscito:", e && e.message); }
     }));
   }
@@ -189,4 +198,4 @@ async function perDomenica(emails, g) {
   return out;
 }
 
-module.exports = { comune, cercaComuni, iscrivi, perToken, ferma, cambia, previsioni, componi, manda, prima, giro, perDomenica, allerteDiOggi, oggiRoma, oraRoma, slugDi, chiave, REDAZIONE, MITTENTE };
+module.exports = { comune, cercaComuni, iscrivi, perToken, ferma, cambia, previsioni, componi, manda, prima, giro, perDomenica, conDomenica, allerteDiOggi, oggiRoma, oraRoma, slugDi, chiave, REDAZIONE, MITTENTE };
