@@ -62,7 +62,7 @@ function shell(title, inner) {
   .piede a{color:#2C5AA0}
 </style></head>
 <body><div class="wrap">
-<a class="brand" href="${L.SITE_URL}"><img src="${L.LOGO_URL}" alt=""><span><span class="marchio"><b>IA</b>ttualità</span><span class="motto" style="display:block">L'informazione intelligente e in tempo reale</span></span></a>
+<a class="brand" href="${L.SITE_URL}"><img src="${L.LOGO_URL}" alt=""><span><span class="marchio"><b>IA</b>ttualità</span><span class="motto" style="display:block">Notizie verificate con i dati</span></span></a>
 ${inner}
 </div></body></html>`;
 }

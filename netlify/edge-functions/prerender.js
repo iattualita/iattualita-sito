@@ -32,7 +32,7 @@ import { crawlerVerificato } from "../../shared/crawler.js";
 const SUPABASE_URL = "https://wzkshpgakvasqwrrgkgd.supabase.co";
 const SUPABASE_KEY = "sb_publishable_I3s4phA5Be9qnV4pLbWQMQ_8-IGUE-b";
 const SITE = "https://iattualita.it";
-const OG_DEFAULT = SITE + "/og-default.jpg";
+const OG_DEFAULT = SITE + "/og-default.jpg?v=2";
 // Anteprima dei link a /produzioni: il logo ProduzionIAttualità, non quello
 // della testata, perche' quel link lo riceve un editore su WhatsApp o in mail.
 const OG_PRODUZIONI = SITE + "/og-produzioni.jpg";
@@ -428,7 +428,7 @@ function homeHtml(list) {
   const [primo, ...altri] = list;
 
   return `<div style="max-width:980px;margin:0 auto;padding:16px;font-family:Barlow,system-ui,sans-serif">
-<h1 style="font-family:Anton,sans-serif;font-weight:400;color:#16243F;font-size:clamp(22px,5vw,30px);margin:0 0 10px">Iattualità — L'informazione intelligente e in tempo reale</h1>
+<h1 style="font-family:Anton,sans-serif;font-weight:400;color:#16243F;font-size:clamp(22px,5vw,30px);margin:0 0 10px">Iattualità — Notizie verificate con i dati</h1>
 <nav style="margin:0 0 16px;font-size:14px">${catLinks}</nav>
 ${primo ? card(primo, true) : ""}
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px">

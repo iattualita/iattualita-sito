@@ -1089,7 +1089,7 @@ export function MeteoPage({path,onNav}){
     else if(rt.tipo==="giorno") seo("Meteo di "+dataLunga(riga.giorno)+" · Iattualità",(riga.titolo?riga.titolo+". ":"")+"Città per città: minime, massime, pioggia ora per ora, raffiche, neve e zero termico.",urlDaGiorno(riga.giorno));
     else if(rt.tipo==="citta"){ const p=(riga.punti||[]).find(x=>x.nome===rt.citta); seo("Meteo "+rt.citta+" oggi e prossimi giorni · Iattualità","Meteo a "+rt.citta+" oggi: "+(p?((DESC[p.cod]||"")+", minima "+int(p.min)+"°, massima "+int(p.max)+"°"+(p.mm>=0.5?", "+virg(p.mm)+" mm di pioggia":"")+". "):"")+"Mattina, pomeriggio e sera, pioggia ora per ora, tempo osservato adesso e tendenza dei prossimi giorni.",urlCitta(rt.regione,rt.citta)); }
     else if(rt.tipo==="regione"){ const r=regioneDaSlug(rt.regione); const x=(riga.regioni||{})[rt.regione]||{}; seo("Meteo "+r.nome+" oggi · Iattualità",(x.testo||("Previsioni per i capoluoghi di provincia della regione "+r.nome+"."))+"","/meteo/"+rt.regione); }
-    return ()=>{ document.title="Iattualità · L'informazione intelligente e in tempo reale"; const c=document.querySelector('link[rel="canonical"]'); if(c)c.setAttribute("href",SITO+"/"); };
+    return ()=>{ document.title="Iattualità · Notizie verificate con i dati"; const c=document.querySelector('link[rel="canonical"]'); if(c)c.setAttribute("href",SITO+"/"); };
   },[riga,path]);
 
   let corpo;

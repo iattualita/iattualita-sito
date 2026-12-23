@@ -587,7 +587,7 @@ function App(){
     m.setAttribute("content",d.desc||"");
     const c=document.querySelector('link[rel="canonical"]');
     if(c)c.setAttribute("href","https://iattualita.it"+seriePath(activeSerie));
-    return ()=>{ document.title="Iattualità · L'informazione intelligente e in tempo reale"; const cc=document.querySelector('link[rel="canonical"]'); if(cc)cc.setAttribute("href","https://iattualita.it/"); };
+    return ()=>{ document.title="Iattualità · Notizie verificate con i dati"; const cc=document.querySelector('link[rel="canonical"]'); if(cc)cc.setAttribute("href","https://iattualita.it/"); };
   },[view,activeSerie]);
 
   const filtered=news
@@ -728,7 +728,7 @@ function Logo({info,admin,token,onSaveLogo,onHome}){
   const [busy,setBusy]=useState(false);
   const cfg=info.logo_cfg||DEFAULT_INFO.logo_cfg;
   const upload=async(e)=>{ const f=e.target.files&&e.target.files[0]; if(!f)return; setBusy(true); try{ const url=await apiUpload(token,f,"logo"); await onSaveLogo(url,cfg); }catch(err){ alert("Errore caricamento logo:\n\n"+(err.message||err)); } setBusy(false); };
-  const Word=()=>(<div onClick={onHome} style={{lineHeight:1.1,cursor:"pointer"}}><div style={{fontFamily:"Anton",fontSize:21,letterSpacing:.3}}><span style={{color:C.blue}}>IA</span><span style={{color:C.navy}}>ttualità</span></div><div className="tagline" style={{fontSize:9.5,color:C.gray,marginTop:3}}>L'informazione intelligente e in tempo reale</div></div>);
+  const Word=()=>(<div onClick={onHome} style={{lineHeight:1.1,cursor:"pointer"}}><div style={{fontFamily:"Anton",fontSize:21,letterSpacing:.3}}><span style={{color:C.blue}}>IA</span><span style={{color:C.navy}}>ttualità</span></div><div className="tagline" style={{fontSize:9.5,color:C.gray,marginTop:3}}>Notizie verificate con i dati</div></div>);
   const Box=()=> info.logo_url? <div onClick={onHome} style={{width:44,height:44,borderRadius:10,background:"#fff",flexShrink:0,border:"1px solid "+C.line,overflow:"hidden",cursor:"pointer",backgroundImage:"url("+imgCDN(info.logo_url,400)+")",backgroundRepeat:"no-repeat",backgroundSize:(cfg.scale*100)+"%",backgroundPosition:cfg.x+"% "+cfg.y+"%"}}/> : null;
 
   if(!admin) return <div style={{display:"flex",alignItems:"center",gap:10}}><Box/><Word/></div>;
@@ -822,7 +822,7 @@ function ArticlePage({item,news,onOpen,loading,onBack,onCopy,note,onTopic,lettor
       ...(isRubrica(item.serie)||tuttiAperti()?{"isAccessibleForFree":true}:{"isAccessibleForFree":false,"hasPart":{"@type":"WebPageElement","isAccessibleForFree":false,"cssSelector":".paywall"}}) };
     if(item.image)ld.image=[item.image];
     let s=document.getElementById("ld-article"); if(!s){ s=document.createElement("script"); s.type="application/ld+json"; s.id="ld-article"; document.head.appendChild(s); } s.textContent=JSON.stringify(ld);
-  } return ()=>{ document.title="Iattualità · L'informazione intelligente e in tempo reale"; const s=document.getElementById("ld-article"); if(s)s.remove(); }; },[item]);
+  } return ()=>{ document.title="Iattualità · Notizie verificate con i dati"; const s=document.getElementById("ld-article"); if(s)s.remove(); }; },[item]);
   const backBtn=(<button onClick={onBack} style={{display:"inline-flex",alignItems:"center",gap:6,background:"none",border:"none",color:C.blueDeep,fontSize:14,fontWeight:700,cursor:"pointer",padding:"4px 0",marginBottom:12}}>‹ Torna alle news</button>);
   if(!item) return (<main style={{maxWidth:760,margin:"0 auto",padding:"40px 16px",textAlign:"center"}}>{loading? <ScheletroArticolo/> : <React.Fragment><div style={{fontFamily:"Anton",fontSize:22,color:C.navy,marginBottom:8}}>Articolo non trovato</div><p style={{color:C.gray,marginBottom:16,fontSize:14.5}}>Il link potrebbe non essere più valido.</p>{backBtn}</React.Fragment>}</main>);
   const yt=ytId(item.video);
@@ -1286,7 +1286,7 @@ function NumeriPage({info,pieno,token,note,onPage}){
   useEffect(()=>{
     document.title="I nostri numeri · Iattualità";
     const c=document.querySelector('link[rel="canonical"]'); if(c)c.setAttribute("href","https://iattualita.it/numeri");
-    return ()=>{ document.title="Iattualità · L'informazione intelligente e in tempo reale"; const cc=document.querySelector('link[rel="canonical"]'); if(cc)cc.setAttribute("href","https://iattualita.it/"); };
+    return ()=>{ document.title="Iattualità · Notizie verificate con i dati"; const cc=document.querySelector('link[rel="canonical"]'); if(cc)cc.setAttribute("href","https://iattualita.it/"); };
   },[]);
   const lista=(righe||[]).filter(r=>r.follower!=null||pieno).sort((a,b)=>(b.follower||0)-(a.follower||0));
   const totale=lista.reduce((s,r)=>s+(Number(r.follower)||0),0);
@@ -1398,7 +1398,7 @@ function NewsletterPage({lettore,onEntrato,onSessioneScaduta,onPage}){
     const c=document.querySelector('link[rel="canonical"]'); if(c)c.setAttribute("href","https://iattualita.it/newsletter");
     const dm=document.querySelector('meta[name="description"]'); const prev=dm?dm.getAttribute("content"):null;
     if(dm)dm.setAttribute("content","La settimana in 5 notizie, verificate con i dati: ogni domenica mattina nella tua email. Informazione indipendente, niente spam.");
-    return ()=>{ document.title="Iattualità · L'informazione intelligente e in tempo reale"; const cc=document.querySelector('link[rel="canonical"]'); if(cc)cc.setAttribute("href","https://iattualita.it/"); if(dm&&prev!=null)dm.setAttribute("content",prev); };
+    return ()=>{ document.title="Iattualità · Notizie verificate con i dati"; const cc=document.querySelector('link[rel="canonical"]'); if(cc)cc.setAttribute("href","https://iattualita.it/"); if(dm&&prev!=null)dm.setAttribute("content",prev); };
   },[]);
   // Chi e' gia' dentro: si chiede al server se e' anche iscritto, per non
   // proporre "Iscrivimi" a chi la newsletter la riceve gia'.
@@ -1465,7 +1465,7 @@ function ProduzioniPage({news,onOpen,onPage,onSerie}){
     const setN=(n,v)=>{ let m=document.querySelector('meta[name="'+n+'"]'); if(!m){ m=document.createElement("meta"); m.setAttribute("name",n); document.head.appendChild(m);} m.setAttribute("content",v||""); };
     setN("description",d.desc);
     const c=document.querySelector('link[rel="canonical"]'); if(c)c.setAttribute("href","https://iattualita.it/produzioni");
-    return ()=>{ document.title="Iattualità · L'informazione intelligente e in tempo reale"; const cc=document.querySelector('link[rel="canonical"]'); if(cc)cc.setAttribute("href","https://iattualita.it/"); };
+    return ()=>{ document.title="Iattualità · Notizie verificate con i dati"; const cc=document.querySelector('link[rel="canonical"]'); if(cc)cc.setAttribute("href","https://iattualita.it/"); };
   },[]);
 
   // Esempi: l'ultimo TG e l'ultimo meteo. Se uno manca, l'altro resta.
@@ -1617,7 +1617,7 @@ function AutorePage({slug,news,loading,onOpen,onPage}){
     document.title=au.nome+" · "+au.ruolo+" · Iattualità";
     let m=document.querySelector('meta[name="description"]'); if(!m){ m=document.createElement("meta"); m.setAttribute("name","description"); document.head.appendChild(m);} m.setAttribute("content",au.bio[0]);
     const c=document.querySelector('link[rel="canonical"]'); if(c)c.setAttribute("href","https://iattualita.it"+autorePath(slug));
-    return ()=>{ document.title="Iattualità · L'informazione intelligente e in tempo reale"; const cc=document.querySelector('link[rel="canonical"]'); if(cc)cc.setAttribute("href","https://iattualita.it/"); };
+    return ()=>{ document.title="Iattualità · Notizie verificate con i dati"; const cc=document.querySelector('link[rel="canonical"]'); if(cc)cc.setAttribute("href","https://iattualita.it/"); };
   },[slug]);
   if(!au) return null;
   const suoi=(news||[]).filter(n=>autoreDaFirma(n.author_name)===slug);
@@ -1655,7 +1655,7 @@ function StaticPage({page,info,onPage}){
     const setN=(n,v)=>{ let m=document.querySelector('meta[name="'+n+'"]'); if(!m){ m=document.createElement("meta"); m.setAttribute("name",n); document.head.appendChild(m);} m.setAttribute("content",v||""); };
     setN("description",d.desc);
     const c=document.querySelector('link[rel="canonical"]'); if(c)c.setAttribute("href","https://iattualita.it/"+page);
-    return ()=>{ document.title="Iattualità · L'informazione intelligente e in tempo reale"; const cc=document.querySelector('link[rel="canonical"]'); if(cc)cc.setAttribute("href","https://iattualita.it/"); };
+    return ()=>{ document.title="Iattualità · Notizie verificate con i dati"; const cc=document.querySelector('link[rel="canonical"]'); if(cc)cc.setAttribute("href","https://iattualita.it/"); };
   },[page]);
   if(!d)return null;
   return (
@@ -2062,7 +2062,7 @@ function SiteFooter({info,admin,pieno,onEdit,onPage,onSendNewsletter,onPromemori
           <a key={k} href={"/"+k} onClick={e=>{ if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return; e.preventDefault(); onPage&&onPage(k); }} style={{color:"rgba(255,255,255,.8)",textDecoration:"none",fontSize:13,fontWeight:600}}>{label}</a>
         ))}
       </div>
-      <div style={{marginTop:14,textAlign:"center",color:"rgba(255,255,255,.55)",fontSize:12.5}}>Iattualità · L'informazione intelligente e in tempo reale · versione 9</div>
+      <div style={{marginTop:14,textAlign:"center",color:"rgba(255,255,255,.55)",fontSize:12.5}}>Iattualità · Notizie verificate con i dati · versione 9</div>
     </div>
   </footer>);
 }
