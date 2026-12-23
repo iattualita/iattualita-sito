@@ -406,6 +406,8 @@ function Adesso({slug,citta,onNav}){
 
 // ---------- /meteo ----------
 function Hub({riga,archivio,geo,onNav}){
+  // quando il video va sotto al titolo (telefono), l'invito sta subito sotto al sottotitolo, da vedere senza scorrere (Nicola, 23/12/2026)
+  const affiancati=useLargo(860);
   const g=riga.giorno;
   const titolo=riga.titolo||("Il meteo di "+dataLunga(g));
   const zone=Array.isArray(riga.zone)?riga.zone:[];
@@ -415,6 +417,7 @@ function Hub({riga,archivio,geo,onNav}){
         <span style={kicker}>Meteo · {dataLunga(g)}</span>
         <h1 style={h1}>{titolo}</h1>
         {riga.sottotitolo&&<p style={lead}>{riga.sottotitolo}</p>}
+        {!affiancati&&<RiceviMeteo pagina="hub" onNav={onNav}/>}
         <div style={{display:"flex",flexWrap:"wrap",gap:12,marginTop:4}}>
           <Link href={urlDaGiorno(g)} onNav={onNav} style={{background:M.blue,color:"#fff",textDecoration:"none",fontWeight:700,fontSize:17,padding:"14px 24px",borderRadius:10}}>Tutti i dati di oggi</Link>
           <a href={INSTAGRAM} target="_blank" rel="noopener" style={{background:"#fff",color:M.navy,textDecoration:"none",fontWeight:700,fontSize:17,padding:"12px 22px",borderRadius:10,border:"2px solid "+M.navy}}>Segui MeteoIAttualità</a>
@@ -427,7 +430,7 @@ function Hub({riga,archivio,geo,onNav}){
 
     <Adesso onNav={onNav}/>
 
-    <RiceviMeteo pagina="hub" onNav={onNav}/>
+    {affiancati&&<RiceviMeteo pagina="hub" onNav={onNav}/>}
 
     <section style={{display:"flex",flexDirection:"column",gap:18}}>
       <Intestazione titolo="L'Italia oggi" sotto="Tutte le regioni: tempo, massima e pioggia prevista"/>
