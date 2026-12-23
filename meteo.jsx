@@ -406,6 +406,8 @@ function Adesso({slug,citta,onNav}){
 
 // ---------- /meteo ----------
 function Hub({riga,archivio,geo,onNav}){
+  // quando il video va sotto al titolo (telefono), l'invito sta subito sotto al sottotitolo, da vedere senza scorrere (Nicola, 23/12/2026)
+  const affiancati=useLargo(860);
   const g=riga.giorno;
   const titolo=riga.titolo||("Il meteo di "+dataLunga(g));
   const zone=Array.isArray(riga.zone)?riga.zone:[];
@@ -415,6 +417,7 @@ function Hub({riga,archivio,geo,onNav}){
         <span style={kicker}>Meteo · {dataLunga(g)}</span>
         <h1 style={h1}>{titolo}</h1>
         {riga.sottotitolo&&<p style={lead}>{riga.sottotitolo}</p>}
+        {!affiancati&&<RiceviMeteo pagina="hub" onNav={onNav}/>}
         <div style={{display:"flex",flexWrap:"wrap",gap:12,marginTop:4}}>
           <Link href={urlDaGiorno(g)} onNav={onNav} style={{background:M.blue,color:"#fff",textDecoration:"none",fontWeight:700,fontSize:17,padding:"14px 24px",borderRadius:10}}>Tutti i dati di oggi</Link>
           <a href={INSTAGRAM} target="_blank" rel="noopener" style={{background:"#fff",color:M.navy,textDecoration:"none",fontWeight:700,fontSize:17,padding:"12px 22px",borderRadius:10,border:"2px solid "+M.navy}}>Segui MeteoIAttualità</a>
@@ -426,6 +429,8 @@ function Hub({riga,archivio,geo,onNav}){
     </section>
 
     <Adesso onNav={onNav}/>
+
+    {affiancati&&<RiceviMeteo pagina="hub" onNav={onNav}/>}
 
     <section style={{display:"flex",flexDirection:"column",gap:18}}>
       <Intestazione titolo="L'Italia oggi" sotto="Tutte le regioni: tempo, massima e pioggia prevista"/>
@@ -727,6 +732,8 @@ function Citta({riga,slug,nome,onNav}){
 
     <Adesso slug={slug} citta={nome}/>
 
+    <RiceviMeteo comune={{nome,reg:slug,slug:cittaSlug(nome)}} pagina="comune" onNav={onNav}/>
+
     <section style={{...card,display:"flex",flexDirection:"column",gap:14,borderLeft:"6px solid "+M.gold}}>
       <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"10px 24px"}}>
         <span style={{display:"flex",alignItems:"center",gap:10}}><Icona cod={p.cod} s={52}/><span style={{fontFamily:"Anton",fontSize:44,color:M.ink}}>{int(p.min)}° / {int(p.max)}°</span></span>
@@ -846,6 +853,8 @@ function Comune({slug,cs,onNav}){
 
     <Adesso slug={slug} citta={capo?capo.nome:null}/>
 
+    <RiceviMeteo comune={{nome:c.nome,reg:slug,slug:c.slug,prov:c.prov}} pagina="comune" onNav={onNav}/>
+
     <section style={{...card,display:"flex",flexDirection:"column",gap:14,borderLeft:"6px solid "+M.gold}}>
       <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"10px 24px"}}>
         <span style={{display:"flex",alignItems:"center",gap:10}}><Icona cod={p.cod} s={52}/><span style={{fontFamily:"Anton",fontSize:44,color:M.ink}}>{int(p.min)}° / {int(p.max)}°</span></span>
@@ -882,6 +891,105 @@ function Comune({slug,cs,onNav}){
     </details>}
     <p style={{fontSize:13,color:M.gray,margin:0}}>Fonti: ItaliaMeteo-ARPAE ICON-2I ed ECMWF IFS (CC BY 4.0) via Open-Meteo. "Adesso": bollettini METAR degli aeroporti o stima del modello.</p>
   </React.Fragment>;
+}
+
+// ---------- Il meteo del comune via mail, ogni mattina (23/12/2026) ----------
+// Due passi come l'accesso dei lettori: comune ed email, poi il codice di 6 cifre. La domenica in 5 notizie e'
+// una casella a parte, mai spuntata da sola. Da dove arriva chi si iscrive: l'etichetta utm del primo indirizzo aperto.
+const ARRIVO=(()=>{ try{ return new URLSearchParams(window.location.search).get("utm_source")||""; }catch(e){ return ""; } })();
+const segna=(e)=>{ try{ window.umami&&window.umami.track&&window.umami.track(e); }catch(x){} };
+const campo={width:"100%",boxSizing:"border-box",border:"none",borderRadius:10,padding:"0 14px",fontSize:16.5,fontFamily:"Barlow",color:M.ink,background:"#fff"};
+async function manda(fn,dati){
+  let r; try{ r=await fetch("/.netlify/functions/"+fn,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(dati)}); }
+  catch(e){ throw new Error("Non c'è collegamento: controlla internet e riprova."); }
+  const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.message||"Qualcosa è andato storto. Riprova tra poco."); return d;
+}
+function RiceviMeteo({comune,pagina,onNav}){
+  const [c,setC]=useState(comune||null), [q,setQ]=useState(""), [cerco,setCerco]=useState(false);
+  const [email,setEmail]=useState(""), [trap,setTrap]=useState(""), [dom,setDom]=useState(false);
+  const [passo,setPasso]=useState("dati"), [codice,setCodice]=useState(""), [busy,setBusy]=useState(false), [err,setErr]=useState(""), [fatto,setFatto]=useState(null), [ancora,setAncora]=useState(false), [aperto,setAperto]=useState(()=>window.location.hash==="#ricevi");
+  const box=useRef(null), cod=useRef(null), cer=useRef(null);
+  const tutti=useComuni(cerco), n=normC(q);
+  const ris=!tutti||n.length<2?[]:[...tutti.filter(x=>normC(x.nome)===n),...tutti.filter(x=>normC(x.nome)!==n&&normC(x.nome).startsWith(n)).sort((a,b)=>b.cap-a.cap||a.nome.length-b.nome.length)].slice(0,6);
+  useEffect(()=>{ setC(comune||null); setQ(""); },[comune&&comune.reg,comune&&comune.slug]);
+  useEffect(()=>{ if(window.location.hash==="#ricevi"&&box.current) box.current.scrollIntoView({block:"center"}); },[]);
+  useEffect(()=>{ if(passo!=="codice") return; cod.current&&cod.current.focus(); setAncora(false); const k=setTimeout(()=>setAncora(true),30000); return ()=>clearTimeout(k); },[passo]);
+  const pronto=!!c&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
+  const chiedi=async()=>{
+    if(!c){ setErr("Scegli il tuo comune."); cer.current&&cer.current.focus(); return; }
+    if(!pronto){ setErr("Controlla l'indirizzo email."); return; }
+    setBusy(true); setErr("");
+    try{ await manda("accesso-codice",{email:email.trim().toLowerCase(),website:trap,meteo:{regione:c.reg,slug:c.slug},newsletter:dom,fonte:"meteo-"+pagina+(ARRIVO?":"+ARRIVO:"")}); setCodice(""); setPasso("codice"); segna("meteo_mail_codice"); }
+    catch(e){ setErr(e.message); }
+    setBusy(false);
+  };
+  const verifica=async(v)=>{
+    setBusy(true); setErr("");
+    try{ const d=await manda("accesso-verifica",{email:email.trim().toLowerCase(),codice:v}); setFatto(d.meteo||{nome:c.nome}); setPasso("fatto"); segna("meteo_mail_iscrizione"); }
+    catch(e){ setErr(e.message); setCodice(""); setAncora(true); }
+    setBusy(false);
+  };
+  const largo=useLargo(980), chiuso=!largo&&!aperto&&passo==="dati";
+  const bottone={border:"none",borderRadius:10,padding:"0 22px",height:50,fontSize:16.5,fontWeight:700,fontFamily:"Barlow",background:M.blue,color:"#fff",cursor:"pointer",whiteSpace:"nowrap",opacity:busy?.7:1,...(largo?{}:{width:"100%"})};
+  const testo={margin:0,fontSize:16,lineHeight:1.4,color:M.soft}, piccolo={margin:0,fontSize:13,lineHeight:1.45,color:M.gray};
+  const legame={background:"none",border:"none",padding:"8px 0",font:"600 14.5px Barlow",color:M.blue,textDecoration:"underline",cursor:"pointer"};
+  const riga={display:"flex",flexDirection:largo?"row":"column",gap:10,alignItems:largo?"center":"stretch"};
+  const pezzo=largo?{flex:"1 1 0",minWidth:0}:{};
+  const avviso=err&&<div role="alert" style={{color:"#9B1C14",fontSize:14.5,fontWeight:600}}>{err}</div>;
+  return <section id="ricevi" ref={box} aria-label="Ricevi il meteo del tuo comune" style={{background:"linear-gradient(100deg,#DCEAFB,#EEF4FC 55%,#FFF6DF)",borderRadius:16,padding:largo?"18px 24px":"16px 16px",display:"flex",flexDirection:largo?"row":"column",alignItems:largo?"center":"stretch",gap:largo?28:12,boxSizing:"border-box"}}>
+    <div style={{display:"flex",alignItems:"center",gap:14,flex:largo?"0 0 auto":"none"}}>
+      <BustaSole/>
+      <div style={{display:"flex",flexDirection:"column",gap:3,minWidth:0}}>
+        <h2 style={{...h2,fontSize:largo?25:22,lineHeight:1.15}}>{passo==="fatto"?"Fatto, ci vediamo domattina":"Ricevi il meteo del tuo comune"}</h2>
+        {passo!=="fatto"&&<p style={{...testo,fontSize:15}}>Ogni mattina nella tua posta. Gratis.</p>}
+      </div>
+    </div>
+    {chiuso&&<button type="button" onClick={()=>setAperto(true)} style={bottone}>Iscriviti gratis</button>}
+    {passo==="dati"&&!chiuso&&<div style={{flex:"1 1 0",minWidth:0,display:"flex",flexDirection:"column",gap:8}}>
+      <div style={riga}>
+        {c?<div style={{...campo,...pezzo,height:50,display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,padding:"0 14px"}}>
+            <b style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.nome}</b><button type="button" onClick={()=>{ setC(null); setCerco(true); setErr(""); setTimeout(()=>cer.current&&cer.current.focus(),0); }} style={{background:"none",border:"none",color:M.blue,font:"700 15px Barlow",padding:"14px 0",cursor:"pointer"}}>Cambia</button></div>
+          :<div style={{position:"relative",...pezzo}}>
+            <input ref={cer} value={q} onFocus={()=>setCerco(true)} onChange={e=>{ setQ(e.target.value); setCerco(true); setErr(""); }} onKeyDown={e=>{ if(e.key==="Enter"&&ris[0]){ e.preventDefault(); setC(ris[0]); } }} aria-label="Il tuo comune" placeholder="Il tuo comune" autoComplete="off" style={{...campo,height:50}}/>
+            {n.length>=2&&tutti&&<div style={{position:"absolute",left:0,right:0,top:"100%",zIndex:14,marginTop:6,background:"#fff",borderRadius:10,overflow:"hidden",boxShadow:"0 8px 28px rgba(15,26,46,.18)"}}>
+              {ris.map(x=><button type="button" key={x.reg+x.slug} onClick={()=>{ setC(x); setErr(""); }} style={{display:"block",width:"100%",textAlign:"left",border:"none",borderBottom:"1px solid "+M.line,background:"#fff",padding:"12px 14px",font:"600 16px Barlow",color:M.navy,cursor:"pointer"}}>{x.nome} <span style={{color:M.gray,fontWeight:500}}>({x.prov})</span></button>)}
+              {!ris.length&&<div style={{padding:"12px 14px",color:M.soft,fontSize:15}}>Nessun comune con questo nome.</div>}
+            </div>}
+          </div>}
+        <input type="email" inputMode="email" autoComplete="email" value={email} onChange={e=>{ setEmail(e.target.value); setErr(""); }} onKeyDown={e=>e.key==="Enter"&&chiedi()} aria-label="La tua email" placeholder="La tua email" style={{...campo,...pezzo,height:50}}/>
+        <button type="button" onClick={chiedi} disabled={busy} style={bottone}>{busy?"Un momento…":"Iscriviti gratis"}</button>
+      </div>
+      <input type="text" name="website" value={trap} onChange={e=>setTrap(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" style={{position:"absolute",left:-9999,width:1,height:1,opacity:0}}/>
+      {avviso}
+      <div style={{display:"flex",flexDirection:largo?"row":"column",justifyContent:"space-between",gap:largo?16:6,alignItems:largo?"center":"flex-start"}}>
+        <label style={{display:"flex",gap:8,alignItems:"center",fontSize:14.5,lineHeight:1.35,color:M.navy,cursor:"pointer",padding:"3px 0"}}><input type="checkbox" checked={dom} onChange={e=>setDom(e.target.checked)} style={{width:18,height:18,margin:0,flex:"none",accentColor:M.blue}}/>Anche la settimana in 5 notizie, la domenica</label>
+        <p style={piccolo}>Confermi con un codice, smetti con un clic. <a href="/privacy" style={{color:M.gray}}>Privacy</a></p>
+      </div>
+    </div>}
+    {passo==="codice"&&<div style={{flex:"1 1 0",minWidth:0,display:"flex",flexDirection:"column",gap:8}}>
+      <div style={riga}>
+        <p style={{...testo,...pezzo}}>Ti abbiamo scritto a <b style={{color:M.navy,overflowWrap:"anywhere"}}>{email.trim().toLowerCase()}</b>. Scrivi qui il codice di 6 cifre.</p>
+        <input ref={cod} value={codice} onChange={e=>{ const v=e.target.value.replace(/\D/g,"").slice(0,6); setCodice(v); setErr(""); if(v.length===6&&!busy) verifica(v); }} inputMode="numeric" autoComplete="one-time-code" aria-label="Codice di 6 cifre" placeholder="000000" style={{...campo,height:54,fontSize:25,letterSpacing:7,textAlign:"center",fontWeight:700,...(largo?{width:210,flex:"none"}:{})}}/>
+      </div>
+      {avviso}
+      <div style={{display:"flex",flexWrap:"wrap",gap:"0 16px",alignItems:"center"}}><p style={{...piccolo,flex:"1 1 260px"}}>{busy?"Controllo…":"Non la vedi? Su Gmail guarda in Aggiornamenti, Promozioni o Spam."}</p><button type="button" onClick={()=>{ setPasso("dati"); setErr(""); }} style={legame}>Cambia email</button>{ancora&&<button type="button" onClick={chiedi} disabled={busy} style={legame}>Rimanda il codice</button>}</div>
+    </div>}
+    {passo==="fatto"&&<p style={{...testo,flex:"1 1 0"}} role="status">{fatto.subito?"Ti abbiamo appena mandato il meteo di oggi. Da domani lo ricevi ogni mattina.":"Da domani mattina ricevi il meteo di "+fatto.nome+" ogni giorno."}{dom?" E la domenica la settimana in 5 notizie.":""} Se finisce in Promozioni, spostala nella posta principale.</p>}
+  </section>;
+}
+// una busta con il sole che spunta: stessi colori delle icone del meteo
+function BustaSole(){
+  return <svg viewBox="0 0 64 60" width="58" height="54" aria-hidden="true" style={{flex:"none"}}>
+    <g stroke="#F2B01E" strokeWidth="3.4" strokeLinecap="round"><path d="M32 3v5M14.5 9.5l3.4 3.6M49.5 9.5l-3.4 3.6M7 25h4M53 25h4"/></g>
+    <circle cx="32" cy="25" r="12.5" fill="#F2B01E"/>
+    <rect x="8" y="28" width="48" height="29" rx="5" fill="#fff" stroke={M.navy} strokeWidth="3"/>
+    <path d="M10.5 31.5L32 46l21.5-14.5" fill="none" stroke={M.navy} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+  </svg>;
+}
+function useLargo(px){
+  const [l,setL]=useState(()=>window.innerWidth>=px);
+  useEffect(()=>{ const f=()=>setL(window.innerWidth>=px); f(); window.addEventListener("resize",f); return ()=>window.removeEventListener("resize",f); },[]);
+  return l;
 }
 
 // ---------- Cerca una citta' (solo pagine meteo) ----------

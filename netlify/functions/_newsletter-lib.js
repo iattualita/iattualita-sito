@@ -212,7 +212,7 @@ function benvenutoHtml(entraUrl, unsubUrl){
     + p('grazie per esserti iscritto. Da oggi fai parte dei lettori di IAttualit&agrave;: informazione indipendente, verificata con i dati. Ecco cosa ti arriva.')
     + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
     + voce('Tutti gli articoli interi sul sito', 'Sei gi&agrave; dentro: leggi tutto, senza limiti.')
-    + voce('La newsletter, una volta a settimana', 'Il meglio della settimana in una sola email. I link agli articoli ti fanno entrare sul sito direttamente, senza codice.')
+    + voce('Ogni domenica, la settimana in 5 notizie', 'Verificate con i dati, tre minuti di lettura. I link agli articoli ti fanno entrare sul sito direttamente, senza codice.')
     + voce('Il TG del venerd&igrave; e il meteo del luned&igrave;', 'Due appuntamenti fissi con Lorenzo, in video e per iscritto: <a href="' + conUtm(SITE_URL + '/tg') + '" style="color:#2C5AA0">iattualita.it/tg</a> e <a href="' + conUtm(SITE_URL + '/meteo') + '" style="color:#2C5AA0">iattualita.it/meteo</a>.')
     + '</table>'
     + '<p style="margin:6px 0 22px"><a href="' + entraUrl + '" style="display:inline-block;background:#16243F;color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px;padding:13px 22px;border-radius:10px">Vai al sito</a></p>'
@@ -474,6 +474,39 @@ async function inPool(items, size, fn){
   }
 }
 
+// ================== LA DOMENICA IN 5 NOTIZIE (23/12/2026) ==================
+// La prepara il sabato sera la funzione Supabase «domenica» (tabella domenica, migrazione 019); la redazione
+// puo' cambiarla da /domenica.html. Se non c'e', o se qualcosa non va, parte la newsletter di prima.
+const M = require("./_mail-meteo-lib");
+async function domenicaDaMandare(){
+  try{
+    const da = new Date(Date.now() - 3*864e5).toISOString();
+    const r = await fetch(REST + "/domenica?prova=eq.false&inviata_il=is.null&creata_il=gt." + encodeURIComponent(da) + "&select=id,settimana,notizie,numero&order=creata_il.desc&limit=1", { headers: sbHeaders() });
+    if(!r.ok) throw await sbError("db select", r);
+    const d = (await r.json())[0];
+    return d ? await domenicaCompleta(d) : null;
+  }catch(e){ console.warn("domenica: uso la newsletter classica:", e && e.message); return null; }
+}
+// Aggiunge a ogni notizia categoria e copertina dell'articolo. Un articolo tolto dal sito esce anche da qui.
+async function domenicaCompleta(d){
+  const ids = (d.notizie || []).map(n => n.id).filter(x => /^[0-9a-f-]{36}$/i.test(String(x)));
+  if(ids.length < 3) return null;
+  const r = await fetch(REST + "/news?select=id,title,category,image&id=in.(" + ids.join(",") + ")", { headers: sbHeaders() });
+  if(!r.ok) throw await sbError("db select", r);
+  const art = new Map((await r.json()).map(a => [a.id, a]));
+  const notizie = d.notizie.filter(n => art.has(n.id) && n.titolo && n.riga).map(n => ({ ...art.get(n.id), titolo: n.titolo, riga: n.riga }));
+  return notizie.length >= 3 ? { id: d.id, settimana: d.settimana, notizie, numero: d.numero && d.numero.cifra ? d.numero : null } : null;
+}
+function domenicaComponi(d, subId, unsub, meteo){
+  const n = d.notizie.length, fine = new Date(d.settimana + "T12:00:00Z"), inizio = new Date(fine.getTime() - 6*864e5);
+  const mese = (x) => x.toLocaleDateString("it-IT", { month: "long", timeZone: "UTC" });
+  const periodo = inizio.getUTCDate() + (mese(inizio) === mese(fine) ? "" : " " + mese(inizio)) + "-" + fine.getUTCDate() + " " + mese(fine);
+  return { oggetto: "La settimana in " + n + " notizie: " + d.notizie[0].titolo, html: M.domenicaMail({
+    testata: emailHeader(""), head: emailHead("La settimana in " + n + " notizie"), periodo, numero: d.numero, meteo,
+    notizie: d.notizie.map(a => ({ titolo: a.titolo, riga: a.riga, categoria: a.category || "", image: a.image, url: linkEntra(subId, articlePath(a)) })),
+    linkTutti: conUtm(SITE_URL + "/"), linkMeteo: conUtm(SITE_URL + "/meteo") + "#ricevi", linkStop: unsub }) };
+}
+
 // Cuore dell'invio.
 //
 //  dry=true  -> conta soltanto, non spedisce niente.
@@ -492,7 +525,8 @@ async function runDigest(opts){
 
   const last = await sbLastSend();
   const since = last || new Date(Date.now() - 7*24*3600*1000).toISOString();
-  const articles = await sbNewsSince(since);
+  const dom = await domenicaDaMandare();
+  const articles = dom ? dom.notizie : await sbNewsSince(since);
   const subs = await sbConfirmedSubscribers();
 
   // Chi non ha ancora ricevuto QUESTO digest. Il confronto passa da getTime()
@@ -511,8 +545,15 @@ async function runDigest(opts){
 
   // Tutti gia' serviti ma il registro non e' stato scritto: e' l'ultimo
   // frammento di un invio interrotto proprio sul finale. Si chiude e basta.
-  if(pending.length === 0){
+  const chiudi = async () => {
     await sbLogSend(articles.map(a=>a.id), subs.length);
+    if(dom){
+      const r = await fetch(REST + "/domenica?id=eq." + dom.id, { method:"PATCH", headers: sbHeaders({Prefer:"return=minimal"}), body: JSON.stringify({ inviata_il: new Date().toISOString() }) });
+      if(!r.ok) console.warn("domenica: non segnata come inviata (" + r.status + ")");
+    }
+  };
+  if(pending.length === 0){
+    await chiudi();
     return { sent:true, done:true, since, articles: articles.length, recipients: subs.length, delivered:0, failed:0, remaining:0 };
   }
 
@@ -524,13 +565,16 @@ async function runDigest(opts){
   const tracciabile = subs.tracciabile !== false;
   const batch = tracciabile ? pending.slice(0, limit) : pending;
   let ok = 0, failed = 0;
+  let meteo = new Map();
+  if(dom){ try{ meteo = await require("./_meteo-mail-lib").perDomenica(batch.map(s => s.email)); }catch(e){ console.warn("domenica, meteo:", e && e.message); } }
 
   await inPool(batch, CONCURRENCY, async (s) => {
     const unsub = FN + "/unsubscribe?token=" + s.token;
     try{
       // Una mail per iscritto: ogni link agli articoli e' personale.
-      const html = digestHtml(articles, unsub, (a) => linkEntra(s.id, articlePath(a)));
-      await brevoSend(s.email, "Iattualità — gli articoli della settimana", html, null, null, unsub);
+      const m = dom ? domenicaComponi(dom, s.id, unsub, meteo.get(s.email))
+        : { oggetto: "Iattualità — gli articoli della settimana", html: digestHtml(articles, unsub, (a) => linkEntra(s.id, articlePath(a))) };
+      await brevoSend(s.email, m.oggetto, m.html, null, null, unsub);
       if(tracciabile) await sbMarkDigestSent(s.id);
       ok++;
     }catch(e){
@@ -544,7 +588,7 @@ async function runDigest(opts){
   // perche' abbiamo appena scritto a tutti.
   const remaining = tracciabile ? pending.length - ok : 0;
   const done = !tracciabile || remaining === 0;
-  if(done) await sbLogSend(articles.map(a=>a.id), subs.length);
+  if(done) await chiudi();
 
   return { sent:true, done, since, articles: articles.length, recipients: subs.length, delivered: ok, failed, remaining };
 }
@@ -555,7 +599,7 @@ module.exports = {
   rateHit, clientIp,
   runDigest, verifyRedazione, redazioneUser, isGiornalista,
   linkEntra, verificaEntra, sbSubscriberById, articlePath, digestHtml, conUtm,
-  inviaBenvenuto, benvenutoHtml,
+  inviaBenvenuto, benvenutoHtml, domenicaCompleta, domenicaComponi,
   // usati anche dagli invii speciali (_speciali-lib.js)
   sbHeaders, sbError, inPool, htmlToText, BATCH, CONCURRENCY,
   SUPABASE_URL, REST, FN, emailHead, emailHeader, LOGO_URL, TESTATA_URL, BLU_IA,

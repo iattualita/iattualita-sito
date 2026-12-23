@@ -167,8 +167,10 @@ async function postJson(url,obj){
   let d={}; try{ d=await r.json(); }catch(e){}
   return {ok:r.ok,status:r.status,d};
 }
-async function apiCodice(email,newsletter,trap){
-  const {ok,d}=await postJson("/.netlify/functions/accesso-codice",{email,newsletter:!!newsletter,website:trap||""});
+// da dove arriva chi si iscrive: pagina del modulo ed etichetta utm del primo indirizzo aperto
+const ARRIVO=(()=>{ try{ return new URLSearchParams(window.location.search).get("utm_source")||""; }catch(e){ return ""; } })();
+async function apiCodice(email,newsletter,trap,fonte){
+  const {ok,d}=await postJson("/.netlify/functions/accesso-codice",{email,newsletter:!!newsletter,website:trap||"",fonte:fonte||""});
   if(!ok) throw new Error((d&&d.message)||"Non siamo riusciti a mandarti il codice. Riprova tra poco.");
 }
 async function apiVerifica(email,codice){
@@ -1395,7 +1397,7 @@ function NewsletterPage({lettore,onEntrato,onSessioneScaduta,onPage}){
     document.title="Newsletter · Iattualità";
     const c=document.querySelector('link[rel="canonical"]'); if(c)c.setAttribute("href","https://iattualita.it/newsletter");
     const dm=document.querySelector('meta[name="description"]'); const prev=dm?dm.getAttribute("content"):null;
-    if(dm)dm.setAttribute("content","Iscriviti alla newsletter di Iattualità: gli articoli verificati della settimana in una sola email. Informazione indipendente, niente spam.");
+    if(dm)dm.setAttribute("content","La settimana in 5 notizie, verificate con i dati: ogni domenica mattina nella tua email. Informazione indipendente, niente spam.");
     return ()=>{ document.title="Iattualità · L'informazione intelligente e in tempo reale"; const cc=document.querySelector('link[rel="canonical"]'); if(cc)cc.setAttribute("href","https://iattualita.it/"); if(dm&&prev!=null)dm.setAttribute("content",prev); };
   },[]);
   // Chi e' gia' dentro: si chiede al server se e' anche iscritto, per non
@@ -1420,8 +1422,9 @@ function NewsletterPage({lettore,onEntrato,onSessioneScaduta,onPage}){
   };
   return (
     <main id="top" style={{maxWidth:760,margin:"0 auto",padding:"24px 16px 8px"}}>
-      <h1 style={{fontFamily:"Anton",fontSize:"clamp(26px,6vw,38px)",color:C.navy,margin:"0 0 8px",fontWeight:400,letterSpacing:.3}}>Newsletter</h1>
-      <p style={{color:C.navySoft,fontSize:15.5,lineHeight:1.5,marginTop:0}}>Gli articoli della settimana di Iattualità, raccolti in una sola email. Informazione indipendente, verificata con i dati. Niente spam: puoi disiscriverti quando vuoi.</p>
+      <h1 style={{fontFamily:"Anton",fontSize:"clamp(26px,6vw,38px)",color:C.navy,margin:"0 0 8px",fontWeight:400,letterSpacing:.3}}>La settimana in 5 notizie</h1>
+      <p style={{color:C.navySoft,fontSize:16.5,lineHeight:1.5,marginTop:0}}>Ogni domenica mattina nella tua email, verificate con i dati: cinque notizie, il numero della settimana, tre minuti di lettura. Puoi disiscriverti quando vuoi.</p>
+      <p style={{color:C.navySoft,fontSize:16.5,lineHeight:1.5}}>Preferisci il meteo? <a href="/meteo#ricevi" style={{color:C.blueDeep,fontWeight:700}}>Ricevi quello del tuo comune ogni mattina</a>.</p>
       <div style={{marginTop:18}}>
         {lettore
           ? <div style={{background:C.card,border:"1px solid "+C.line,borderRadius:16,padding:18}}>
@@ -1680,8 +1683,8 @@ function StaticPage({page,info,onPage}){
 // il codice di verifica che fa anche entrare nel sito.
 function Newsletter({onPage}){
   return (<div style={{marginBottom:28,paddingBottom:26,borderBottom:"1px solid rgba(255,255,255,.12)"}}>
-    <h3 style={{fontFamily:"Anton",fontSize:22,margin:"0 0 6px",color:"#fff",fontWeight:400}}>La newsletter di Iattualità</h3>
-    <p style={{color:"rgba(255,255,255,.8)",fontSize:14.5,lineHeight:1.5,margin:"0 0 14px",maxWidth:560}}>Gli articoli nuovi, raccolti in una sola email. Informazione indipendente, solo fatti verificati. Niente spam. Ti disiscrivi quando vuoi.</p>
+    <h3 style={{fontFamily:"Anton",fontSize:22,margin:"0 0 6px",color:"#fff",fontWeight:400}}>La settimana in 5 notizie</h3>
+    <p style={{color:"rgba(255,255,255,.8)",fontSize:14.5,lineHeight:1.5,margin:"0 0 14px",maxWidth:560}}>Ogni domenica mattina nella tua email, verificate con i dati. Niente spam, ti disiscrivi quando vuoi.</p>
     <a href="/newsletter" onClick={e=>{ if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return; e.preventDefault(); onPage&&onPage("newsletter"); }} style={{display:"inline-flex",alignItems:"center",gap:8,background:C.amber,color:C.navy,borderRadius:11,padding:"12px 20px",fontWeight:800,fontSize:15,textDecoration:"none"}}><Ic n="mail" s={17} c={C.navy}/> Iscriviti alla newsletter</a>
   </div>);
 }
@@ -1696,11 +1699,11 @@ const TESTI_ACCESSO={
   popup:{titolo:"Leggi Iattualità per intero",testo:"Iscriviti alla newsletter: ogni settimana le notizie verificate con i dati e, da subito, tutti gli articoli interi sul sito."},
   menu:{titolo:"Accedi o iscriviti",testo:"Scrivi la tua email: ti mandiamo un codice di 6 cifre. Vale sia per iscriverti la prima volta sia per rientrare."},
   newsletter:{titolo:null,testo:null},
-  fine:{titolo:"Le notizie della settimana, in una sola email",testo:"Ogni domenica mattina gli articoli di Iattualità, verificati con i dati. Ti mandiamo un codice di 6 cifre per confermare l'indirizzo."}
+  fine:{titolo:"La settimana in 5 notizie",testo:"Ogni domenica mattina, verificate con i dati: tre minuti e sai cosa è successo. Ti mandiamo un codice di 6 cifre per confermare l'indirizzo."}
 };
 // Nel periodo in cui gli articoli sono aperti a tutti non si puo' promettere
 // "gli articoli interi" in cambio dell'iscrizione: si leggono gia'.
-const POPUP_APERTO={titolo:"La newsletter di Iattualità",testo:"Ogni domenica mattina le notizie della settimana, verificate con i dati, in una sola email."};
+const POPUP_APERTO={titolo:"La settimana in 5 notizie",testo:"Ogni domenica mattina, verificate con i dati. Tre minuti e sai cosa è successo."};
 
 // Il modulo in due passi: email, poi codice. Lo stesso ovunque (fine
 // articolo, popup, menu, pagina Newsletter); cambiano solo i testi.
@@ -1731,7 +1734,7 @@ function AccessoBox({variante,onEntrato,onPage,compatto}){
   const chiediCodice=async()=>{
     if(!emailOk){ setErr("Controlla l'indirizzo email."); return; }
     setBusy(true); setErr("");
-    try{ await apiCodice(email.trim().toLowerCase(),true,trap); setCodice(""); setPasso("codice"); traccia("accesso_codice_richiesto"); }
+    try{ await apiCodice(email.trim().toLowerCase(),true,trap,variante+(ARRIVO?":"+ARRIVO:"")); setCodice(""); setPasso("codice"); traccia("accesso_codice_richiesto"); }
     catch(e){ setErr(e.message); }
     setBusy(false);
   };
@@ -1833,7 +1836,7 @@ function IscrizioneUnClic({onFatto}){
 function AccessoModal({variante,onClose,onEntrato,onPage}){
   useEffect(()=>{ const k=(e)=>{ if(e.key==="Escape") onClose(); }; window.addEventListener("keydown",k); return ()=>window.removeEventListener("keydown",k); },[onClose]);
   return (<div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(14,17,23,.55)",zIndex:60,display:"flex",alignItems:"center",justifyContent:"center",padding:16,overflowY:"auto"}}>
-    <div role="dialog" aria-modal="true" aria-label={variante==="popup"?(tuttiAperti()?"La newsletter di Iattualità":"Leggi Iattualità per intero"):"Accedi o iscriviti"} onClick={e=>e.stopPropagation()} style={{width:"100%",maxWidth:420,background:C.card,borderRadius:18,padding:"18px 20px 20px",position:"relative",margin:"auto"}}>
+    <div role="dialog" aria-modal="true" aria-label={variante==="popup"?(tuttiAperti()?"La settimana in 5 notizie":"Leggi Iattualità per intero"):"Accedi o iscriviti"} onClick={e=>e.stopPropagation()} style={{width:"100%",maxWidth:420,background:C.card,borderRadius:18,padding:"18px 20px 20px",position:"relative",margin:"auto"}}>
       <button onClick={onClose} aria-label="Chiudi" style={{position:"absolute",top:10,right:10,background:"none",border:"none",cursor:"pointer",padding:6,display:"flex"}}><Ic n="x" s={22} c={C.navy}/></button>
       <div style={{paddingRight:26}}><AccessoBox variante={variante} onEntrato={onEntrato} onPage={onPage} compatto/></div>
       {variante==="popup"&&<button onClick={onClose} style={{display:"block",margin:"14px auto 0",background:"none",border:"none",color:C.gray,fontSize:13.5,fontWeight:600,cursor:"pointer",fontFamily:"Barlow"}}>Non ora, continuo a guardare</button>}

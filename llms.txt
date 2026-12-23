@@ -25,7 +25,7 @@ Gli articoli vivono su `/articolo/<id>/<titolo-abbreviato>`, le categorie su `/a
 
 - [Contatti](https://iattualita.it/contatti): modulo e recapiti della redazione.
 - [Canali social](https://iattualita.it/social).
-- [Newsletter](https://iattualita.it/newsletter): riepilogo settimanale, iscrizione con doppia conferma.
+- [Newsletter](https://iattualita.it/newsletter): ogni domenica la settimana in 5 notizie, iscrizione con doppia conferma. Il meteo del proprio comune ogni mattina via mail si chiede da https://iattualita.it/meteo.
 
 ## Servizi
 

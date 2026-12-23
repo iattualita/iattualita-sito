@@ -1,5 +1,5 @@
 // netlify/functions/accesso-codice.js
-// POST { email, website }  ->  manda il codice di accesso a 6 cifre.
+// POST { email, website, fonte?, meteo?: {regione, slug}, newsletter? }  ->  manda il codice di accesso a 6 cifre.
 //
 // Leggere gli articoli interi richiede l'iscrizione alla newsletter (scelta
 // della redazione, 3 nov 2026): chi chiede il codice si iscrive, e il modulo
@@ -16,6 +16,7 @@
 //   3. tetto per email -> il bombardamento di una singola casella
 const L = require("./_newsletter-lib");
 const A = require("./_lettori-lib");
+const W = require("./_meteo-mail-lib");
 
 // Tre codici ogni quarto d'ora allo stesso indirizzo: chi ha sbagliato a
 // scrivere o non trova la mail riprova; chi molesta non ottiene di piu'.
@@ -44,6 +45,8 @@ exports.handler = async (event) => {
   if (!L.validEmail(email) || email.length > 254)
     return A.risposta(400, { error: "email", message: "Controlla l'indirizzo email." });
 
+  const fonte = String(body.fonte || "").toLowerCase().replace(/[^a-z0-9_:-]/g, "").slice(0, 60) || null;
+
   const ip = A.chiaveIp(L.clientIp(event));
   if (!(await L.rateHit("acc:ip:" + ip, IP_WINDOW_S, IP_MAX)))
     return A.risposta(429, { error: "rate", message: "Troppe richieste da questa connessione. Riprova tra un'ora." });
@@ -56,12 +59,19 @@ exports.handler = async (event) => {
     const okGiorno = await L.rateHit("acc:day:"  + email, EMAIL_DAY_S,    EMAIL_DAY_MAX);
     if (!okBreve || !okGiorno) return A.risposta(200, { ok: true });
 
+    let meteo = null;
+    if (body.meteo) {
+      const c = await W.comune(body.meteo);
+      if (!c) return A.risposta(400, { error: "comune", message: "Scegli il comune dall'elenco." });
+      meteo = { regione: c.regione, slug: c.slug };
+    }
     const codice = A.nuovoCodice();
-    await A.codiceSalva(email, A.impronta(email, codice), true);
+    // Dal riquadro del meteo (23/12/2026) la domenica e' una scelta a parte: vale solo se spuntata.
+    await A.codiceSalva(email, A.impronta(email, codice), meteo ? body.newsletter === true : true, { meteo, fonte });
 
     // Il codice nell'oggetto: sul telefono si legge gia' dalla notifica,
     // senza aprire l'app di posta e perdere la pagina che si stava leggendo.
-    await L.brevoSend(email, codice + " è il tuo codice per IAttualità", A.emailCodiceHtml(codice), null, L.confirmSender);
+    await L.brevoSend(email, codice + " è il tuo codice per IAttualità", A.emailCodiceHtml(codice, !!meteo), null, L.confirmSender);
     return A.risposta(200, { ok: true });
   } catch (e) {
     console.error("accesso-codice:", e && e.message);
