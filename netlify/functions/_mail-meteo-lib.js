@@ -6,7 +6,7 @@
 const BLU = "#16243F", GRIGIO = "#5B6880", LINEA = "#E3DFD6", ORO = "#B8862F", PIOGGIA = "#2F6FD0";
 const GIORNI = ["domenica","lunedì","martedì","mercoledì","giovedì","venerdì","sabato"];
 const MESI = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
-const DESC = {0:"Sereno",1:"Poco nuvoloso",2:"Nuvoloso",3:"Coperto",45:"Nebbia",48:"Nebbia gelata",51:"Pioviggine",53:"Pioviggine",55:"Pioviggine",56:"Pioviggine gelata",57:"Pioviggine gelata",61:"Pioggia debole",63:"Pioggia",65:"Pioggia forte",66:"Pioggia gelata",67:"Pioggia gelata",71:"Neve debole",73:"Neve",75:"Neve forte",77:"Neve",80:"Rovesci deboli",81:"Rovesci",82:"Rovesci forti",85:"Rovesci di neve",86:"Rovesci di neve",95:"Temporale",96:"Temporale con grandine",99:"Temporale con grandine"};
+const DESC = {0:"Sereno",1:"Poco nuvoloso",2:"Nubi sparse",3:"Coperto",45:"Nebbia",48:"Nebbia gelata",51:"Pioviggine",53:"Pioviggine",55:"Pioviggine",56:"Pioviggine gelata",57:"Pioviggine gelata",61:"Pioggia debole",63:"Pioggia",65:"Pioggia forte",66:"Pioggia gelata",67:"Pioggia gelata",71:"Neve debole",73:"Neve",75:"Neve forte",77:"Neve",80:"Rovesci deboli",81:"Rovesci",82:"Rovesci forti",85:"Rovesci di neve",86:"Rovesci di neve",95:"Temporale",96:"Temporale con grandine",99:"Temporale con grandine"};
 const BUSSOLA = ["Nord","Nord-Est","Est","Sud-Est","Sud","Sud-Ovest","Ovest","Nord-Ovest"];
 const esc = (t) => String(t == null ? "" : t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const cap = (t) => t ? t[0].toUpperCase() + t.slice(1) : t;
@@ -18,7 +18,7 @@ const mm = (x) => (Math.round(x * 10) / 10).toString().replace(".", ",") + " mm"
 function icona(c, notte){
   if(c == null) return "·";
   if(notte && c <= 1) return "🌙";
-  if(c === 0) return "☀️"; if(c === 1) return "🌤️"; if(c <= 3) return "☁️"; if(c === 45 || c === 48) return "🌫️";
+  if(c === 0) return "☀️"; if(c === 1) return "🌤️"; if(c === 2 && !notte) return "⛅"; if(c <= 3) return "☁️"; if(c === 45 || c === 48) return "🌫️";
   if((c >= 71 && c <= 77) || c === 85 || c === 86) return "🌨️"; if(c >= 95) return "⛈️"; return "🌧️";
 }
 // Una frase sola, quella che uno cerca aprendo la mail: serve l'ombrello?
