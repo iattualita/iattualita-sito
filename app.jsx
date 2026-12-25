@@ -5,7 +5,7 @@
 import { slugify, SERIE_ALIAS, seriePath, SOCIALS, STATIC_PAGES, RUBRICHE, isRubrica, PRODUZIONI, mailtoProduzioni, fmtMigliaia, AUTORI, autoreDaFirma, autorePath } from "./shared/site-pages.js";
 import { paragrafiAnteprima } from "./shared/anteprima.js";
 import { tuttiAperti } from "./shared/apertura.js";
-import { MeteoPage, meteoRoute } from "./meteo.jsx";
+import { MeteoPage, meteoRoute, useComuni, normC } from "./meteo.jsx";
 
 const { useState, useEffect } = React;
 
@@ -169,8 +169,10 @@ async function postJson(url,obj){
 }
 // da dove arriva chi si iscrive: pagina del modulo ed etichetta utm del primo indirizzo aperto
 const ARRIVO=(()=>{ try{ return new URLSearchParams(window.location.search).get("utm_source")||""; }catch(e){ return ""; } })();
-async function apiCodice(email,newsletter,trap,fonte){
-  const {ok,d}=await postJson("/.netlify/functions/accesso-codice",{email,newsletter:!!newsletter,website:trap||"",fonte:fonte||""});
+// meteo facoltativo: { regione, slug }. Con il comune, la stessa conferma
+// iscrive anche al meteo del mattino (accesso-codice.js lo prevede gia').
+async function apiCodice(email,newsletter,trap,fonte,meteo){
+  const {ok,d}=await postJson("/.netlify/functions/accesso-codice",{email,newsletter:!!newsletter,website:trap||"",fonte:fonte||"",...(meteo?{meteo}:{})});
   if(!ok) throw new Error((d&&d.message)||"Non siamo riusciti a mandarti il codice. Riprova tra poco.");
 }
 async function apiVerifica(email,codice){
@@ -828,6 +830,11 @@ function ArticlePage({item,news,onOpen,loading,onBack,onCopy,note,onTopic,lettor
   const yt=ytId(item.video);
   const libera=isRubrica(item.serie);        // impaginazione da rubrica
   const testoLibero=libera||tuttiAperti();   // si legge senza registrazione (shared/apertura.js)
+  // Invito alla newsletter a meta' articolo, per chi legge senza essere
+  // registrato: gli stessi casi in cui compare quello in fondo. Negli
+  // articoli corti resta solo quello in fondo (spezzaCorpo torna null).
+  const corpoHtml=item.completo&&item.body&&item.body.trim()?sanitizeHtml(item.body):"";
+  const pezzi=corpoHtml&&!libera&&testoLibero&&!lettore&&!onEdit?spezzaCorpo(corpoHtml):null;
   const share=()=>{ const url=articleFullUrl(item); if(navigator.share){ navigator.share({title:item.title,text:item.subtitle||"",url}).catch(()=>{}); } else { onCopy&&onCopy(item); } };
   return (
     <main style={{maxWidth:760,margin:"0 auto",padding:"18px 16px 8px"}}>
@@ -848,7 +855,13 @@ function ArticlePage({item,news,onOpen,loading,onBack,onCopy,note,onTopic,lettor
       {libera&&yt? <PlayerVerticale yt={yt} title={item.title} style={{marginBottom:18}}/>
         : (item.image||yt)&&<div style={{borderRadius:16,overflow:"hidden",marginBottom:18,background:C.navy}}>{item.image? <img src={imgCDN(item.image,900)} onError={e=>onImgErr(e,item.image)} alt={item.title} fetchpriority="high" decoding="async" style={{width:"100%",display:"block"}}/> : <img src={"https://img.youtube.com/vi/"+yt+"/hqdefault.jpg"} alt={item.title} decoding="async" style={{width:"100%",display:"block"}}/>}</div>}
       {item.completo
-        ? ((item.body&&item.body.trim())? <div className={testoLibero?"article-body":"article-body paywall"} style={{fontSize:17,color:C.navySoft,lineHeight:1.7}} dangerouslySetInnerHTML={{__html:sanitizeHtml(item.body)}}/> : item.summary? <div className={testoLibero?undefined:"paywall"} style={{fontSize:17,color:C.navySoft,lineHeight:1.7,whiteSpace:"pre-line"}}>{item.summary}</div> : null)
+        ? ((item.body&&item.body.trim())? (pezzi
+            ? <React.Fragment>
+                <div className="article-body" style={{fontSize:17,color:C.navySoft,lineHeight:1.7}} dangerouslySetInnerHTML={{__html:pezzi[0]}}/>
+                <div style={{margin:"22px 0"}}><AccessoBox variante="meta" onEntrato={onEntrato} onPage={onPage}/></div>
+                <div className="article-body" style={{fontSize:17,color:C.navySoft,lineHeight:1.7}} dangerouslySetInnerHTML={{__html:pezzi[1]}}/>
+              </React.Fragment>
+            : <div className={testoLibero?"article-body":"article-body paywall"} style={{fontSize:17,color:C.navySoft,lineHeight:1.7}} dangerouslySetInnerHTML={{__html:corpoHtml}}/>) : item.summary? <div className={testoLibero?undefined:"paywall"} style={{fontSize:17,color:C.navySoft,lineHeight:1.7,whiteSpace:"pre-line"}}>{item.summary}</div> : null)
         : testoLibero ? <TestoInArrivo item={item} onRiprova={onRiprova}/>
         : <AnteprimaBloccata item={item} lettore={lettore} onEntrato={onEntrato} onRiprova={onRiprova} onPage={onPage}/>}
       {/* Articoli aperti a tutti: l'invito alla newsletter sta in fondo, dopo la lettura. */}
@@ -1699,11 +1712,23 @@ const TESTI_ACCESSO={
   popup:{titolo:"Leggi Iattualità per intero",testo:"Iscriviti alla newsletter: ogni settimana le notizie verificate con i dati e, da subito, tutti gli articoli interi sul sito."},
   menu:{titolo:"Accedi o iscriviti",testo:"Scrivi la tua email: ti mandiamo un codice di 6 cifre. Vale sia per iscriverti la prima volta sia per rientrare."},
   newsletter:{titolo:null,testo:null},
+  // A meta' articolo: titolo ed elenco stanno nella fascia blu del riquadro (OFFERTA).
+  meta:{titolo:null,testo:null},
   fine:{titolo:"La settimana in 5 notizie",testo:"Ogni domenica mattina, verificate con i dati: tre minuti e sai cosa è successo. Ti mandiamo un codice di 6 cifre per confermare l'indirizzo."}
 };
 // Nel periodo in cui gli articoli sono aperti a tutti non si puo' promettere
 // "gli articoli interi" in cambio dell'iscrizione: si leggono gia'.
 const POPUP_APERTO={titolo:"La settimana in 5 notizie",testo:"Ogni domenica mattina, verificate con i dati. Tre minuti e sai cosa è successo."};
+
+// Cosa riceve chi si iscrive: l'elenco del riquadro a meta' articolo (Andre',
+// 25/12/2026: "non l'elenco delle notizie, ma l'elenco di cosa offriamo").
+// Ogni voce deve essere vera: se una cosa non la mandiamo piu', si toglie da qui.
+const OFFERTA=[
+  "La settimana in 5 notizie, la domenica alle 8",
+  "Il meteo della settimana in anteprima, la domenica sera",
+  "Il meteo e le allerte del tuo comune, se lo indichi qui sotto",
+  "«Verificalo per me»: rispondi alle nostre mail con una notizia, la controlliamo noi"
+];
 
 // Il modulo in due passi: email, poi codice. Lo stesso ovunque (fine
 // articolo, popup, menu, pagina Newsletter); cambiano solo i testi.
@@ -1723,6 +1748,14 @@ function AccessoBox({variante,onEntrato,onPage,compatto}){
   const [puoRimandare,setPuoRimandare]=useState(false);
   const emailOk=/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
   const pronto=emailOk;
+  // Solo a meta' articolo: chi spunta il meteo sceglie anche il comune. La
+  // spunta parte vuota: il meteo del mattino e' un consenso a parte.
+  const meta=variante==="meta";
+  const [vuoiMeteo,setVuoiMeteo]=useState(false);
+  const [com,setCom]=useState(null);
+  const [q,setQ]=useState("");
+  const comuni=useComuni(meta&&vuoiMeteo), nq=normC(q);
+  const trovati=!comuni||nq.length<2?[]:[...comuni.filter(x=>normC(x.nome)===nq),...comuni.filter(x=>normC(x.nome)!==nq&&normC(x.nome).startsWith(nq)).sort((a,b)=>b.cap-a.cap||a.nome.length-b.nome.length)].slice(0,6);
   const idBase=React.useRef("acc-"+Math.random().toString(36).slice(2,8)).current;
   const codiceRef=React.useRef(null);
 
@@ -1733,8 +1766,9 @@ function AccessoBox({variante,onEntrato,onPage,compatto}){
 
   const chiediCodice=async()=>{
     if(!emailOk){ setErr("Controlla l'indirizzo email."); return; }
+    if(meta&&vuoiMeteo&&!com){ setErr("Scegli il tuo comune dall'elenco, oppure togli la spunta del meteo."); return; }
     setBusy(true); setErr("");
-    try{ await apiCodice(email.trim().toLowerCase(),true,trap,variante+(ARRIVO?":"+ARRIVO:"")); setCodice(""); setPasso("codice"); traccia("accesso_codice_richiesto"); }
+    try{ await apiCodice(email.trim().toLowerCase(),true,trap,variante+(ARRIVO?":"+ARRIVO:""),meta&&vuoiMeteo&&com?{regione:com.reg,slug:com.slug}:null); setCodice(""); setPasso("codice"); traccia("accesso_codice_richiesto"); }
     catch(e){ setErr(e.message); }
     setBusy(false);
   };
@@ -1748,7 +1782,17 @@ function AccessoBox({variante,onEntrato,onPage,compatto}){
   };
 
   return (
-    <div style={{background:C.card,border:"1px solid "+C.line,borderRadius:16,padding:compatto?"4px 0 0":"20px 18px 22px",...(compatto?{border:"none",background:"transparent"}:{})}}>
+    <div style={{background:C.card,border:"1px solid "+C.line,borderRadius:16,padding:compatto?"4px 0 0":"20px 18px 22px",...(compatto?{border:"none",background:"transparent"}:{}),...(meta?{overflow:"hidden"}:{})}}>
+      {meta&&passo==="email"&&<div style={{background:C.navy,color:"#fff",margin:"-20px -18px 16px",padding:"18px 18px 16px"}}>
+        <div style={{fontSize:12,fontWeight:700,letterSpacing:2,color:C.amber,marginBottom:6}}>GRATIS · UNA SOLA ISCRIZIONE</div>
+        <div style={{fontFamily:"Anton",fontSize:24,lineHeight:1.1,marginBottom:12}}>Cosa ricevi da IAttualità</div>
+        <ul style={{listStyle:"none",margin:0,padding:0,display:"flex",flexDirection:"column",gap:9}}>
+          {OFFERTA.map((v,i)=><li key={i} style={{display:"flex",gap:10,alignItems:"flex-start",fontSize:15,fontWeight:600,lineHeight:1.3}}>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={C.amber} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{flex:"none",marginTop:2}}><path d="M4 12.5l5 5L20 6.5"/></svg>
+            <span>{v}</span>
+          </li>)}
+        </ul>
+      </div>}
       {t.titolo&&<div style={{fontFamily:"Anton",fontSize:24,lineHeight:1.1,color:C.navy,margin:"0 0 8px"}}>{t.titolo}</div>}
       {passo==="email"
         ? <React.Fragment>
@@ -1759,9 +1803,28 @@ function AccessoBox({variante,onEntrato,onPage,compatto}){
                 <input id={idBase+"-email"} type="email" inputMode="email" value={email} onChange={e=>{setEmail(e.target.value); setErr("");}} onKeyDown={e=>e.key==="Enter"&&pronto&&chiediCodice()} style={{...inStyle,fontSize:16,padding:"12px 14px"}} placeholder="nome@esempio.it" autoComplete="email"/>
                 <Honeypot value={trap} onChange={setTrap}/>
               </div>
+              {meta&&<div style={{display:"flex",flexDirection:"column",gap:10}}>
+                <label htmlFor={idBase+"-meteo"} style={{display:"flex",gap:10,alignItems:"flex-start",minHeight:44,fontSize:15,fontWeight:600,lineHeight:1.35,color:C.navy,cursor:"pointer"}}>
+                  <input id={idBase+"-meteo"} type="checkbox" checked={vuoiMeteo} onChange={e=>{ setVuoiMeteo(e.target.checked); setErr(""); }} style={{width:22,height:22,flex:"none",margin:"1px 0 0",accentColor:C.navy}}/>
+                  <span>Voglio anche il meteo del mio comune ogni mattina</span>
+                </label>
+                {vuoiMeteo&&(com
+                  ? <div style={{...inStyle,fontSize:16,padding:"12px 14px",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}>
+                      <b style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{com.nome}</b>
+                      <button type="button" onClick={()=>{ setCom(null); setQ(""); setErr(""); }} style={{background:"none",border:"none",padding:"4px 0",color:C.blueDeep,fontWeight:600,cursor:"pointer",fontFamily:"Barlow",fontSize:14,textDecoration:"underline",whiteSpace:"nowrap"}}>Cambia</button>
+                    </div>
+                  : <div style={{position:"relative"}}>
+                      <label htmlFor={idBase+"-comune"} style={labStyle}>Il tuo comune</label>
+                      <input id={idBase+"-comune"} value={q} onChange={e=>{ setQ(e.target.value); setErr(""); }} onKeyDown={e=>{ if(e.key==="Enter"&&trovati[0]){ e.preventDefault(); setCom(trovati[0]); } }} placeholder="Scrivi le prime lettere" autoComplete="off" style={{...inStyle,fontSize:16,padding:"12px 14px"}}/>
+                      {nq.length>=2&&comuni&&<div style={{position:"absolute",left:0,right:0,top:"100%",zIndex:14,marginTop:6,background:"#fff",border:"1px solid "+C.line,borderRadius:10,overflow:"hidden",boxShadow:"0 8px 28px rgba(15,26,46,.18)"}}>
+                        {trovati.map(x=><button type="button" key={x.reg+x.slug} onClick={()=>{ setCom(x); setErr(""); }} style={{display:"block",width:"100%",textAlign:"left",border:"none",borderBottom:"1px solid "+C.line,background:"#fff",padding:"12px 14px",fontFamily:"Barlow",fontWeight:600,fontSize:15.5,color:C.navy,cursor:"pointer"}}>{x.nome} <span style={{color:C.gray,fontWeight:500}}>({x.prov})</span></button>)}
+                        {!trovati.length&&<div style={{padding:"12px 14px",color:C.navySoft,fontSize:15}}>Nessun comune con questo nome.</div>}
+                      </div>}
+                    </div>)}
+              </div>}
               {err&&<div role="alert" style={erroreStyle}>{err}</div>}
-              <button onClick={chiediCodice} disabled={!pronto||busy} style={{...bottoneStyle(pronto&&!busy)}}>{busy?"Invio del codice…":"Iscriviti e ricevi il codice"}</button>
-              <p style={{fontSize:12.5,color:C.gray,margin:0,lineHeight:1.5}}>{aperto?"Continuando ti iscrivi alla newsletter settimanale di Iattualità. Puoi disiscriverti quando vuoi dal link in ogni email.":"Continuando ti iscrivi alla newsletter settimanale di Iattualità, che serve per leggere gli articoli interi. Puoi disiscriverti quando vuoi dal link in ogni email: gli articoli torneranno visibili in anteprima."} Niente password, niente cessione a terzi. Dettagli nella {linkPrivacy(onPage)}.</p>
+              <button onClick={chiediCodice} disabled={!pronto||busy} style={{...bottoneStyle(pronto&&!busy)}}>{busy?"Invio del codice…":meta?"Iscriviti gratis":"Iscriviti e ricevi il codice"}</button>
+              <p style={{fontSize:12.5,color:C.gray,margin:0,lineHeight:1.5}}>{aperto?"Continuando ti iscrivi alla newsletter settimanale di Iattualità. Puoi disiscriverti quando vuoi dal link in ogni email.":"Continuando ti iscrivi alla newsletter settimanale di Iattualità, che serve per leggere gli articoli interi. Puoi disiscriverti quando vuoi dal link in ogni email: gli articoli torneranno visibili in anteprima."}{meta&&vuoiMeteo?" Con la spunta ricevi anche il meteo del tuo comune ogni mattina: lo fermi dal link in fondo a quelle email.":""} Niente password, niente cessione a terzi. Dettagli nella {linkPrivacy(onPage)}.</p>
             </div>
           </React.Fragment>
         : <div style={{display:"flex",flexDirection:"column",gap:12}}>
@@ -1782,6 +1845,24 @@ function AccessoBox({variante,onEntrato,onPage,compatto}){
           </div>}
     </div>
   );
+}
+
+// Divide il testo (gia' ripulito) dopo il terzo paragrafo, per metterci in
+// mezzo l'invito alla newsletter. Taglia solo tra elementi di primo livello,
+// cosi' non spezza citazioni, elenchi o tabelle, e solo se dopo restano
+// almeno due paragrafi. Se qualcosa non torna restituisce null e l'articolo
+// si vede intero, come prima.
+function spezzaCorpo(html){
+  try{
+    const d=document.createElement("div"); d.innerHTML=html;
+    const nodi=Array.from(d.childNodes);
+    const eP=(n)=>n.nodeType===1&&n.tagName==="P"&&n.textContent.trim().length>0;
+    let visti=0, taglio=-1;
+    for(let i=0;i<nodi.length;i++){ if(eP(nodi[i])&&++visti===3){ taglio=i+1; break; } }
+    if(taglio<0||nodi.slice(taglio).filter(eP).length<2) return null;
+    const scrivi=(l)=>l.map(n=>n.nodeType===1?n.outerHTML:n.nodeType===3?n.textContent.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"):"").join("");
+    return [scrivi(nodi.slice(0,taglio)),scrivi(nodi.slice(taglio))];
+  }catch(e){ return null; }
 }
 
 // Fine dell'articolo per chi non ha il testo: l'inizio, che sfuma, e sotto il
