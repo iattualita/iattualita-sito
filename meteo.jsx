@@ -403,7 +403,7 @@ function Hub({riga,archivio,geo,onNav}){
   return <React.Fragment>
     <section style={{display:"flex",flexDirection:"column",gap:18}}>
       <span style={kicker}>Meteo · {dataLunga(g)}</span>
-      <h1 style={h1}>{titolo}</h1>
+      <h1 style={{...h1,textWrap:"balance"}}>{titolo}</h1>
       {riga.sottotitolo&&<p style={lead}>{riga.sottotitolo}</p>}
       {!largo&&<RiceviMeteo pagina="hub" onNav={onNav}/>}
       <div style={{display:"flex",flexWrap:"wrap",gap:12,marginTop:4}}>
