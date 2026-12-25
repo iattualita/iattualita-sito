@@ -588,7 +588,7 @@ function notFound(res, html) {
 }
 
 // Codici del tempo (WMO) come li scrive meteo.jsx, in minuscolo.
-const DESC_METEO = { 0: "sereno", 1: "poco nuvoloso", 2: "nuvoloso", 3: "coperto", 45: "nebbia", 48: "nebbia gelata", 51: "pioviggine debole", 53: "pioviggine", 55: "pioviggine forte", 56: "pioviggine gelata", 57: "pioviggine gelata", 61: "pioggia debole", 63: "pioggia", 65: "pioggia forte", 66: "pioggia gelata", 67: "pioggia gelata", 71: "neve debole", 73: "neve", 75: "neve forte", 77: "granelli di neve", 80: "rovesci deboli", 81: "rovesci", 82: "rovesci forti", 85: "rovesci di neve", 86: "rovesci di neve", 95: "temporale", 96: "temporale con grandine", 99: "temporale con grandine" };
+const DESC_METEO = { 0: "sereno", 1: "poco nuvoloso", 2: "nubi sparse", 3: "coperto", 45: "nebbia", 48: "nebbia gelata", 51: "pioviggine debole", 53: "pioviggine", 55: "pioviggine forte", 56: "pioviggine gelata", 57: "pioviggine gelata", 61: "pioggia debole", 63: "pioggia", 65: "pioggia forte", 66: "pioggia gelata", 67: "pioggia gelata", 71: "neve debole", 73: "neve", 75: "neve forte", 77: "granelli di neve", 80: "rovesci deboli", 81: "rovesci", 82: "rovesci forti", 85: "rovesci di neve", 86: "rovesci di neve", 95: "temporale", 96: "temporale con grandine", 99: "temporale con grandine" };
 const GIORNI_IT = ["Domenica", "Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato"];
 const MESI_IT = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
 // "2026-12-08" -> "Martedì 8 dicembre" (senza Intl: stesso risultato ovunque)
@@ -978,7 +978,7 @@ ${prossimi ? `<h2 style="font-family:Anton,sans-serif;font-weight:400;font-size:
     let t, d, u, h1, corpo;
     if (citta) {
       const p = (r && Array.isArray(r.punti) ? r.punti : []).find((x) => x.nome === citta && !x.mont) || null;
-      const DESC = { 0: "sereno", 1: "poco nuvoloso", 2: "nuvoloso", 3: "coperto", 45: "nebbia", 48: "nebbia", 61: "pioggia debole", 63: "pioggia", 65: "pioggia forte", 71: "neve debole", 73: "neve", 75: "neve forte", 80: "rovesci", 81: "rovesci", 82: "rovesci forti", 95: "temporale" };
+      const DESC = { 0: "sereno", 1: "poco nuvoloso", 2: "nubi sparse", 3: "coperto", 45: "nebbia", 48: "nebbia", 61: "pioggia debole", 63: "pioggia", 65: "pioggia forte", 71: "neve debole", 73: "neve", 75: "neve forte", 80: "rovesci", 81: "rovesci", 82: "rovesci forti", 95: "temporale" };
       u = SITE + urlCitta(reg.slug, citta);
       t = "Meteo " + citta + " oggi e prossimi giorni · Iattualità";
       const oggi = p ? `${(DESC[p.cod] || "").replace(/^./, (c) => c.toUpperCase())}, minima ${Math.round(p.min)}°, massima ${Math.round(p.max)}°${p.mm >= 0.5 ? ", " + String(p.mm).replace(".", ",") + " mm di pioggia" : ""}. ` : "";

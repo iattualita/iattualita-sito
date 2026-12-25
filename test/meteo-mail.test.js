@@ -61,6 +61,7 @@ const dalSito = (b) => ({ httpMethod: "POST", headers: { "content-type": "applic
   ok("alle 6:40 parte a chi è attivo, non a chi l'ha fermato", r.inviate === 3 && !mail.some((m) => m.to[0].email.startsWith("sora")), r);
   ok("secondo giro: nessun doppione", (await W.giro(ALLE("05:50"))).inviate === 0 && mail.length === 3);
   const na = mail.find((m) => m.to[0].email.startsWith("napoli")), ca = mail.find((m) => m.to[0].email.startsWith("casoria")), ao = mail.find((m) => m.to[0].email.startsWith("aosta"));
+  ok("tempo incerto: sole e nuvola insieme, di sera solo la nuvola", M.icona(2) === "⛅" && M.icona(2, true) === "☁️" && M.icona(1) === "🌤️" && M.icona(3) === "☁️", [M.icona(2), M.icona(2, true)]);
   ok("l'oggetto dice già tutto", na.subject === "☀️ Napoli, oggi 11°/16°: niente pioggia prevista" && /ombrello: pioggia al mattino e in serata/.test(ca.subject), [na.subject, ca.subject]);
   ok("l'allerta solo a chi sta in quella regione", na.htmlContent.includes("Oggi allerta gialla in Campania") && na.htmlContent.includes("valida per oggi mercoledì 23 dicembre") && !ao.htmlContent.includes("Allerta"));
   ok("il capoluogo prende i dati giusti", ao.subject.includes("Aosta"));

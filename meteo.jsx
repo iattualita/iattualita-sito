@@ -21,7 +21,7 @@ const ZONE = ["Nord","Centro","Sud e isole"];
 const GIORNI = ["domenica","lunedì","martedì","mercoledì","giovedì","venerdì","sabato"];
 const MESI = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const BUSSOLA = ["Nord","Nord-Est","Est","Sud-Est","Sud","Sud-Ovest","Ovest","Nord-Ovest"];
-const DESC = {0:"Sereno",1:"Poco nuvoloso",2:"Nuvoloso",3:"Coperto",45:"Nebbia",48:"Nebbia gelata",51:"Pioviggine debole",53:"Pioviggine",55:"Pioviggine forte",56:"Pioviggine gelata",57:"Pioviggine gelata",61:"Pioggia debole",63:"Pioggia",65:"Pioggia forte",66:"Pioggia gelata",67:"Pioggia gelata",71:"Neve debole",73:"Neve",75:"Neve forte",77:"Granelli di neve",80:"Rovesci deboli",81:"Rovesci",82:"Rovesci forti",85:"Rovesci di neve",86:"Rovesci di neve",95:"Temporale",96:"Temporale con grandine",99:"Temporale con grandine"};
+const DESC = {0:"Sereno",1:"Poco nuvoloso",2:"Nubi sparse",3:"Coperto",45:"Nebbia",48:"Nebbia gelata",51:"Pioviggine debole",53:"Pioviggine",55:"Pioviggine forte",56:"Pioviggine gelata",57:"Pioviggine gelata",61:"Pioggia debole",63:"Pioggia",65:"Pioggia forte",66:"Pioggia gelata",67:"Pioggia gelata",71:"Neve debole",73:"Neve",75:"Neve forte",77:"Granelli di neve",80:"Rovesci deboli",81:"Rovesci",82:"Rovesci forti",85:"Rovesci di neve",86:"Rovesci di neve",95:"Temporale",96:"Temporale con grandine",99:"Temporale con grandine"};
 
 const cap = (s)=>s? s.charAt(0).toUpperCase()+s.slice(1):s;
 const dt = (g)=>new Date(g+"T12:00:00");
@@ -44,20 +44,22 @@ async function leggi(q){
 }
 
 // ---------- pezzi grafici ----------
+const NUVOLA="M7 18h10a4 4 0 0 0 .5-7.97A5.5 5.5 0 0 0 7 9.5 4.25 4.25 0 0 0 7 18z";
+// Il cielo si legge dal rapporto tra sole e nuvola: 0 solo sole, 1 sole grande e nuvoletta, 2 sole dietro la nuvola
+// (tempo incerto, da un cielo coperto per meta' a tre quarti: chiesto da Andre' il 25/12/2026), 3 solo nuvola. Di notte la luna.
 function Icona({cod,s=24,notte=false}){
   const c=cod==null?-1:cod;
-  const luna=notte&&(c===0||c===1);
-  const sun=c===0&&!luna, part=c===1&&!luna, cloud=c===2||c===3, fog=c===45||c===48, snow=(c>=71&&c<=77)||c===85||c===86;
+  const luna=notte&&c>=0&&c<=2;
+  const fog=c===45||c===48, snow=(c>=71&&c<=77)||c===85||c===86;
   const storm=c>=95, rain=!snow&&((c>=51&&c<=67)||(c>=80&&c<=82));
   return <svg viewBox="0 0 24 24" width={s} height={s} aria-hidden="true" style={{flexShrink:0}}>
-    {sun&&<circle cx="12" cy="12" r="5.5" fill="#F2B01E"/>}
-    {part&&<g><circle cx="9" cy="9" r="4.5" fill="#F2B01E"/><path d="M8 19h9a3.6 3.6 0 0 0 .4-7.2A5 5 0 0 0 8.2 11 4 4 0 0 0 8 19z" fill="#AEB9CC"/></g>}
-    {cloud&&<path d="M7 18h10a4 4 0 0 0 .5-7.97A5.5 5.5 0 0 0 7 9.5 4.25 4.25 0 0 0 7 18z" fill="#97A4BC"/>}
+    {c===0&&(luna?<path d="M15.5 4.5a7.5 7.5 0 1 0 4 13.6A8.5 8.5 0 0 1 15.5 4.5z" fill="#7C8DB0"/>:<circle cx="12" cy="12" r="5.5" fill="#F2B01E"/>)}
+    {c===1&&<g>{luna?<path d="M13.1 3.1a7 7 0 1 0 3.7 12.7A7.9 7.9 0 0 1 13.1 3.1z" fill="#7C8DB0"/>:<circle cx="9.6" cy="10" r="5.8" fill="#F2B01E"/>}<path transform="translate(8.4 9.2) scale(.62)" d={NUVOLA} fill="#AEB9CC"/></g>}
+    {c===2&&<g>{luna?<path d="M11.6 2.6a5.8 5.8 0 1 0 3.1 10.5A6.6 6.6 0 0 1 11.6 2.6z" fill="#7C8DB0"/>:<circle cx="8.4" cy="8" r="5" fill="#F2B01E"/>}<path transform="translate(2.6 4.6) scale(.9)" d={NUVOLA} fill="#97A4BC"/></g>}
+    {c===3&&<path d={NUVOLA} fill="#97A4BC"/>}
     {fog&&<path d="M4 8h16M3 12h18M5 16h14M8 20h8" stroke="#8D9BB5" strokeWidth="2" strokeLinecap="round"/>}
     {(rain||storm)&&<g><path d="M7 14h10a3.6 3.6 0 0 0 .4-7.2A5 5 0 0 0 7.2 6 4 4 0 0 0 7 14z" fill="#6F7F9C"/>{storm?<path d="M12 14l-2 4h3l-2 4" stroke="#F2B01E" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"/>:<path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3" stroke="#2F6FD0" strokeWidth="2" strokeLinecap="round"/>}</g>}
     {snow&&<g><path d="M7 14h10a3.6 3.6 0 0 0 .4-7.2A5 5 0 0 0 7.2 6 4 4 0 0 0 7 14z" fill="#97A4BC"/><path d="M8 16.4v3.2M6.6 17.2l2.8 1.6M6.6 18.8l2.8-1.6M12 18.4v3.2M10.6 19.2l2.8 1.6M10.6 20.8l2.8-1.6M16 16.4v3.2M14.6 17.2l2.8 1.6M14.6 18.8l2.8-1.6" stroke="#2F6FD0" strokeWidth="1" strokeLinecap="round" fill="none"/></g>}
-    {luna&&<path d={c===0?"M15.5 4.5a7.5 7.5 0 1 0 4 13.6A8.5 8.5 0 0 1 15.5 4.5z":"M12.5 3.5a6 6 0 1 0 3.2 10.9A6.8 6.8 0 0 1 12.5 3.5z"} fill="#7C8DB0"/>}
-    {luna&&c===1&&<path d="M9 20h9a3.6 3.6 0 0 0 .4-7.2A5 5 0 0 0 9.2 12 4 4 0 0 0 9 20z" fill="#AEB9CC"/>}
     {c<0&&<circle cx="12" cy="12" r="3" fill="#CBD3E1"/>}
   </svg>;
 }
@@ -148,7 +150,7 @@ function Orario({p,giorno,orario}){
   const mx=Math.max(1,...orario.map(x=>x.mm||0));
   useEffect(()=>{ const el=box.current; if(!el) return; const c=el.querySelector('[data-ora="'+(adesso>=0?adesso:6)+'"]'); if(c) el.scrollLeft=Math.max(0,c.offsetLeft-el.offsetLeft-8); },[p.nome,giorno]);
   return <div ref={box} role="list" aria-label={"Previsioni ora per ora a "+p.nome} style={{display:"flex",overflowX:"auto",gap:6,paddingBottom:6,scrollbarWidth:"thin"}}>
-    {orario.map(x0=>{ const x=(vero&&x0.h===adesso)?{...x0,cod:vero.cod,t:vero.t!=null?Math.round(vero.t):x0.t}:x0; const passata=oggi&&x.h<adesso, ora=x.h===adesso, notte=x.h<7||x.h>=17, piove=(x.mm||0)>=0.1;
+    {orario.map(x0=>{ const x=(vero&&x0.h===adesso)?{...x0,cod:cieloOra(vero),t:vero.t!=null?Math.round(vero.t):x0.t}:x0; const passata=oggi&&x.h<adesso, ora=x.h===adesso, notte=x.h<7||x.h>=17, piove=(x.mm||0)>=0.1;
       return <div key={x.h} data-ora={x.h} role="listitem" title={String(x.h).padStart(2,"0")+":00 · "+(DESC[x.cod]||"")+(x.t!=null?", "+x.t+"°":"")+(piove?", "+virg(x.mm)+" mm":"")}
         style={{flex:"0 0 64px",display:"flex",flexDirection:"column",alignItems:"center",gap:6,padding:"10px 4px",borderRadius:12,background:ora?M.navy:M.bg,color:ora?"#fff":M.ink,opacity:passata?.45:1}}>
         <span style={{fontSize:13,fontWeight:700,color:ora?"#fff":M.gray}}>{ora?"Ora":String(x.h).padStart(2,"0")+":00"}</span>
@@ -338,7 +340,10 @@ function MappaItalia({riga,geo,onNav}){
 // ---------- Adesso: tempo osservato negli aeroporti (METAR), non previsto ----------
 // Lo aggiorna meteo-ora ogni 30 minuti in public.meteo_ora; qui lo si legge a parte,
 // cosi' se manca la pagina resta uguale (la sezione semplicemente non compare).
+// "cod" e' il cielo del bollettino dell'aeroporto; "cielo", quando c'e', lo stesso con le nubi alte dei modelli:
+// un CAVOK esclude solo le nubi basse, e a Napoli usciva il sole pieno col cielo chiuso (25/12/2026).
 let ORA=null, ORA_T=0;
+const cieloOra=(x)=>x.cielo!=null?x.cielo:x.cod;
 function useOra(){
   const [d,setD]=useState(ORA);
   useEffect(()=>{
@@ -369,14 +374,14 @@ function Adesso({slug,citta,onNav}){
   const lista=citta?(proprie.filter(x=>!x.stima).slice(0,1).length?proprie.filter(x=>!x.stima).slice(0,1):proprie.slice(0,1)):slug?delReg:sceltaHub(fresche);
   if(!lista.length) return null;
   const ultima=lista.filter(x=>!x.stima).map(x=>x.ora).sort().pop()||lista[0].ora;
-  const stime=lista.some(x=>x.stima);
+  const stime=lista.some(x=>x.stima), alte=lista.some(x=>x.cielo!=null);
   const voce=(x)=>{ const h=oraRoma(x.quando); const notte=h<7||h>=17;
     const dentro=<React.Fragment>
       <span style={{fontSize:13,fontWeight:600,color:"#AFC0DD",whiteSpace:"nowrap"}}>{x.citta.replace(/ \(.*\)$/,"")}{x.stima?"*":""}</span>
-      <span style={{display:"flex",alignItems:"center",gap:7}}><Icona cod={x.cod} s={26} notte={notte}/><span style={{fontFamily:"Anton",fontSize:27,lineHeight:1,color:"#fff"}}>{int(x.t)}°</span></span>
+      <span style={{display:"flex",alignItems:"center",gap:7}}><Icona cod={cieloOra(x)} s={26} notte={notte}/><span style={{fontFamily:"Anton",fontSize:27,lineHeight:1,color:"#fff"}}>{int(x.t)}°</span></span>
     </React.Fragment>;
     const st={display:"flex",flexDirection:"column",gap:5,padding:"2px 18px",borderLeft:"1px solid rgba(255,255,255,.14)",textDecoration:"none",flexShrink:0};
-    const tip=cap(x.desc)+(x.stima?" · stima del modello":" · osservato all'aeroporto")+" · ore "+x.ora;
+    const tip=cap(x.desc)+(x.stima?" · stima del modello":" · osservato all'aeroporto"+(x.cielo!=null?", nubi alte dai modelli":""))+" · ore "+x.ora;
     return slug? <div key={x.icao} title={tip} style={st}>{dentro}</div>
       : <Link key={x.icao} href={"/meteo/"+x.regione} onNav={onNav} title={tip} style={st}>{dentro}</Link>; };
   return <section aria-label="Il tempo adesso" style={{background:M.navy,borderRadius:16,padding:"16px 0 14px",display:"flex",flexDirection:"column",gap:10,overflow:"hidden"}}>
@@ -388,7 +393,7 @@ function Adesso({slug,citta,onNav}){
       </div>
       <div className="ia-adesso" style={{display:"flex",overflowX:"auto",scrollbarWidth:"none",paddingRight:12}}>{lista.map(voce)}</div>
     </div>
-    <span style={{fontSize:12.5,color:"#8EA2C4",padding:"0 20px"}}>{lista.every(x=>x.stima)?"* Stima del modello per quest'ora: qui non c'è un aeroporto con bollettino":<React.Fragment>Tempo osservato negli aeroporti (bollettini METAR){stime?" · * stima del modello dove non c'è un aeroporto":""}{slug?"":" · tocca una città per la sua regione"}</React.Fragment>}</span>
+    <span style={{fontSize:12.5,color:"#8EA2C4",padding:"0 20px"}}>{lista.every(x=>x.stima)?"* Stima del modello per quest'ora: qui non c'è un aeroporto con bollettino":<React.Fragment>Tempo osservato negli aeroporti (bollettini METAR){alte?", nubi alte dai modelli":""}{stime?" · * stima del modello dove non c'è un aeroporto":""}{slug?"":" · tocca una città per la sua regione"}</React.Fragment>}</span>
   </section>;
 }
 
@@ -632,7 +637,10 @@ function Regione({riga,slug,geo,onNav}){
 
     <Adesso slug={slug}/>
 
-    <section style={{display:"flex",flexWrap:"wrap",gap:24,alignItems:"flex-start"}}>
+    {/* senza un titolo la mappa sembrava dire il tempo di adesso: 12 gradi sopra, 14 sotto (Andre', 25/12/2026) */}
+    <section style={{display:"flex",flexDirection:"column",gap:18}}>
+      <Intestazione titolo={g===oggiIt()?"La previsione di oggi":"La previsione · "+dataBreve(g)} sotto="Tempo e temperatura massima di tutta la giornata"/>
+      <div style={{display:"flex",flexWrap:"wrap",gap:24,alignItems:"flex-start"}}>
       <div style={{...card,flex:"1 1 420px",maxWidth:560,padding:18,margin:"0 auto"}}>
         <div ref={box} style={{position:"relative",width:"100%",aspectRatio:vb0+"/"+vb1}}>
           <svg viewBox={"0 0 "+vb0+" "+vb1} style={{position:"absolute",inset:0,width:"100%",height:"100%"}} role="img" aria-label={"Mappa della regione "+r.nome+" con i capoluoghi di provincia"}>
@@ -660,6 +668,7 @@ function Regione({riga,slug,geo,onNav}){
           </div>
           <Fasce p={p}/>
         </article>)}
+      </div>
       </div>
     </section>
 

@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { PUNTI, REGIONI } from "./punti.ts";
+import { allerteDelGiorno, allerteValide, haAllerte, testiDelGiorno, testoZona } from "./automatico.ts";
 
 // MeteoIAttualità — dati della pagina /meteo di iattualita.it (dal 27/11/2026).
 // La chiama il routine del mattino, DOPO il reel, e non deve mai bloccarlo.
@@ -11,9 +12,13 @@ import { PUNTI, REGIONI } from "./punti.ts";
 // Calcola KPI, aggregati per regione, testi automatici delle regioni, differenze tra modelli,
 // e fa upsert in public.meteo_giorni. I campi editoriali (titolo, zone, reel...) vengono dal routine;
 // se mancano si tengono quelli già salvati. Reel e cover vengono copiati nello storage "media".
+// DAL 24/12/2026 LA PAGINA FA TUTTO DA SOLA, perche' il meteo giornaliero e i suoi video sono fermi: a ogni aggiornamento
+// questa funzione legge le allerte dal bollettino della Protezione Civile (automatico.ts) e, se nessuno passa titolo,
+// sottotitolo e testi delle zone, li scrive dai dati. Quelli scritti a mano restano; quelli automatici si rifanno a ogni
+// giro (kpi.auto dice quali sono). Se il bollettino non si legge la pagina non parla di allerte: mai un falso «nessuna».
 // Accesso: header x-iattualita-token valido in public.tts_token (il token del routine), oppure x-meteo-cron (pg_cron, 6:15 e 16:30).
 // POST {giorno?:"AAAA-MM-GG" (default oggi), titolo?, sottotitolo?, zone?:{nord,centro,sud}, reel_url?, cover_url?,
-//       allerte?:{bollettino, testo, regioni:[...]}, solo_testi?:bool}
+//       allerte?:{bollettino, testo, regioni:[...]}, solo_testi?:bool, prova?:bool (calcola e risponde, non salva niente)}
 
 // La chiave Open-Meteo sta solo in meteo-dati: qui si passa da lei con lo stesso token della richiesta.
 const METEO_DATI = (Deno.env.get("SUPABASE_URL") ?? "") + "/functions/v1/meteo-dati";
@@ -187,7 +192,8 @@ function puntoDa(p: typeof PUNTI[number], A: any, E: any, X: any, giorno: string
   };
 }
 
-function testoRegione(nome: string, ps: any[], allerta: any) {
+// note: le allerte di oggi si conoscono. Se no, di allerte non si scrive niente.
+function testoRegione(nome: string, ps: any[], allerta: any, note: boolean) {
   const conPioggia = ps.filter((p) => p.mm >= 0.5).sort((a, b) => b.mm - a.mm);
   const raff = ps.reduce((a, b) => ((b.raff ?? 0) > (a.raff ?? 0) ? b : a), ps[0]);
   const neve = ps.filter((p) => p.neve >= 0.5);
@@ -218,7 +224,8 @@ function testoRegione(nome: string, ps: any[], allerta: any) {
   frasi.push(`Temperature tra ${r0(mn)} e ${r0(mx)} °C.`);
   if ((raff?.raff ?? 0) >= 40) frasi.push(`Raffiche fino a ${raff.raff} km/h ${a(raff.nome)}.`);
   if (neve.length) frasi.push(`Neve: ${elenco(neve.map((p) => `${virg(p.neve)} cm ${a(p.nome)}`))}.`);
-  frasi.push(allerta ? `Allerta ${allerta.livello ?? "gialla"} della Protezione Civile${allerta.rischi?.length ? " per rischio " + elenco(allerta.rischi) : ""}.` : "Nessuna allerta oggi.");
+  if (allerta) frasi.push(`Allerta ${allerta.livello ?? "gialla"} della Protezione Civile${allerta.rischi?.length ? " per rischio " + elenco(allerta.rischi) : ""}.`);
+  else if (note) frasi.push("Nessuna allerta oggi.");
   return { titolo, testo: frasi.join(" ") };
 }
 
@@ -289,7 +296,21 @@ Deno.serve(async (req) => {
 
   try {
   const { data: prima } = await db.from("meteo_giorni").select("*").eq("giorno", giorno).maybeSingle();
-  const allerte = body.allerte !== undefined ? leggiAllerte(body.allerte) : (prima?.allerte ?? null);
+  // allerte: quelle passate da chi chiama, se ci sono; altrimenti l'ultimo bollettino della Protezione Civile. Se non si
+  // legge restano quelle salvate stamattina, purche' valgano ancora. I giorni passati non si toccano.
+  const oggi = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(new Date());
+  const avvisi: string[] = [];
+  let allerte = body.allerte?.bollettino && !body.allerte.errore ? leggiAllerte(body.allerte) : (prima?.allerte ?? null);
+  if (!(body.allerte?.bollettino && !body.allerte.errore) && giorno >= oggi) {
+    const b = await allerteDelGiorno(giorno), lette = b.errore ? null : leggiAllerte(b);
+    const errore = b.errore ?? (haAllerte(b.testo) && !lette?.regioni.length ? "regioni del bollettino non riconosciute" : null);
+    if (!errore) allerte = lette;
+    else {
+      avvisi.push("allerte: " + errore);
+      if (!allerteValide(allerte, giorno)) allerte = { bollettino: null, regioni: [], errore };
+    }
+  }
+  const note = !!allerte?.bollettino && !allerte?.errore;
 
   let punti: any[] = prima?.punti ?? [];
   if (!body.solo_testi || !punti.length) {
@@ -315,7 +336,7 @@ Deno.serve(async (req) => {
     const ps = citta.filter((p) => p.regione === slug);
     const c = ps.find((p) => p.nome === cap) ?? ps[0];
     const al = allerte?.regioni?.find((x: any) => x.slug === slug) ?? null;
-    regioni[slug] = { nome, zona, cap: c.nome, cod: c.cod, max: r0(c.max), min: r0(c.min), mm: Math.max(...ps.map((p) => p.mm ?? 0)), mmCap: c.mm, allerta: al ? (al.livello ?? "gialla") : null, ...testoRegione(nome, ps, al) };
+    regioni[slug] = { nome, zona, cap: c.nome, cod: c.cod, max: r0(c.max), min: r0(c.min), mm: Math.max(...ps.map((p) => p.mm ?? 0)), mmCap: c.mm, allerta: al ? (al.livello ?? "gialla") : null, ...testoRegione(nome, ps, al, note) };
   }
 
   // zone: range delle massime sempre calcolato, testo dal routine (o automatico)
@@ -324,8 +345,7 @@ Deno.serve(async (req) => {
   const zone = ZONE.map((z) => {
     const ps = citta.filter((p) => p.zona === z);
     const lo = r0(Math.min(...ps.map((p) => p.max ?? 99))), hi = r0(Math.max(...ps.map((p) => p.max ?? -99)));
-    const pio = ps.filter((p) => p.mm >= 1).sort((a, b) => b.mm - a.mm);
-    const auto = pio.length ? `Pioggia in ${pio.length} capoluoghi su ${ps.length}, di più ${a(pio[0].nome)} (${virg(pio[0].mm)} mm)${pio[1] ? ` e ${a(pio[1].nome)} (${virg(pio[1].mm)} mm)` : ""}.` : `Niente pioggia nei capoluoghi.`;
+    const auto = testoZona(ps);
     const testo = zIn[zKey[z]] ?? (Array.isArray(prima?.zone) ? prima.zone.find((x: any) => x.nome === z)?.testo_routine : null) ?? null;
     return { nome: z, range: `massime da ${lo} a ${hi} °C`, testo: testo ?? auto, testo_routine: testo ?? null };
   });
@@ -346,12 +366,19 @@ Deno.serve(async (req) => {
   differenze.sort((a, b) => b.peso - a.peso);
 
   const riga: any = {
-    giorno, punti, kpi, regioni, zone, tendenza, differenze: differenze.slice(0, 8), allerte: allerte ?? { regioni: [] },
+    giorno, punti, kpi: { ...kpi, auto: [] as string[] }, regioni, zone, tendenza, differenze: differenze.slice(0, 8), allerte: allerte ?? { regioni: [] },
     fonti: "ItaliaMeteo-ARPAE ICON-2I ed ECMWF IFS (CC BY 4.0) via Open-Meteo; Dipartimento della Protezione Civile, bollettino di criticità (CC BY 4.0)",
     aggiornato_il: new Date().toISOString(),
   };
-  for (const k of ["titolo", "sottotitolo", "reel_url", "cover_url"]) riga[k] = body[k] ?? prima?.[k] ?? null;
-  const avvisi: string[] = [];
+  for (const k of ["reel_url", "cover_url"]) riga[k] = body[k] ?? prima?.[k] ?? null;
+  // titolo e sottotitolo: a mano se qualcuno li ha scritti, altrimenti dai dati di adesso
+  const scritti = testiDelGiorno(citta, note ? allerte : null), giaAuto: string[] = Array.isArray(prima?.kpi?.auto) ? prima.kpi.auto : [];
+  for (const k of ["titolo", "sottotitolo"] as const) {
+    const aMano = body[k] ?? (giaAuto.includes(k) ? null : prima?.[k]);
+    riga[k] = aMano || scritti[k];
+    if (!aMano) riga.kpi.auto.push(k);
+  }
+  if (body.prova) return j({ ok: true, prova: true, giorno, titolo: riga.titolo, sottotitolo: riga.sottotitolo, auto: riga.kpi.auto, zone, allerte: riga.allerte, testi: Object.fromEntries(Object.entries(regioni).map(([k, v]) => [k, v.testo])), avvisi });
   for (const [k, nome] of [["reel_url", "reel.mp4"], ["cover_url", "cover.jpg"]] as const) {
     const u = riga[k];
     if (!u || u.startsWith(SU)) continue;
@@ -367,7 +394,7 @@ Deno.serve(async (req) => {
   }
   const { error } = await db.from("meteo_giorni").upsert(riga, { onConflict: "giorno" });
   if (error) return j({ errore: "upsert", dettaglio: error.message }, 500);
-  return j({ ok: true, giorno, avvisi, punti: punti.length, senza_icon: citta.filter((p) => !p.icon_ok).map((p) => p.nome), kpi, url: `https://iattualita.it/meteo/${giorno.slice(8, 10)}-${giorno.slice(5, 7)}-${giorno.slice(2, 4)}` });
+  return j({ ok: true, giorno, avvisi, allerte: note ? `${allerte.bollettino}: ${allerte.regioni.length} regioni` : "non lette", titolo: riga.titolo, punti: punti.length, senza_icon: citta.filter((p) => !p.icon_ok).map((p) => p.nome), kpi, url: `https://iattualita.it/meteo/${giorno.slice(8, 10)}-${giorno.slice(5, 7)}-${giorno.slice(2, 4)}` });
   } catch (e) {
     return j({ errore: "elaborazione", dettaglio: String((e as Error)?.message ?? e) }, 502);
   } finally {
