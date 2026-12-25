@@ -2,7 +2,7 @@
 // Dal 27/11/2026 la pagina meteo non e' piu' l'elenco degli articoli "Meteo
 // della settimana": e' un hub che si aggiorna da solo ogni mattina. I dati li
 // scrive la edge function Supabase "meteo-sito" nella tabella meteo_giorni
-// (una riga per giorno), chiamata dal routine del reel dopo la pubblicazione.
+// (una riga per giorno), chiamata da pg_cron piu' volte al giorno.
 // Qui si legge soltanto (RLS: lettura pubblica). Mockup approvato da Andre'.
 import { METEO_REGIONI, regioneDaSlug, giornoDaUrl, urlDaGiorno, cittaSlug, cittaDaSlug, urlCitta } from "./shared/meteo-geo.js";
 
@@ -218,8 +218,8 @@ function Fonti({riga}){
 function Segui(){
   return <section style={{display:"flex",flexWrap:"wrap",gap:16,alignItems:"center",background:M.navy,color:"#fff",borderRadius:16,padding:"24px 28px"}}>
     <div style={{flex:"1 1 320px",display:"flex",flexDirection:"column",gap:6}}>
-      <span style={{fontFamily:"Anton",fontSize:26}}>Il meteo di ogni mattina, in un video</span>
-      <span style={{fontSize:17,lineHeight:1.5,opacity:.9}}>Ogni giorno alle 7:30 su Instagram e Facebook, con Lorenzo. Questa pagina si aggiorna da sola con i dati del mattino.</span>
+      <span style={{fontFamily:"Anton",fontSize:26}}>Il meteo di ogni mattina</span>
+      <span style={{fontSize:17,lineHeight:1.5,opacity:.9}}>Questa pagina si aggiorna da sola con i dati del mattino.</span>
     </div>
     <a href={INSTAGRAM} target="_blank" rel="noopener" style={{background:M.gold,color:M.navy,textDecoration:"none",fontWeight:700,fontSize:17,padding:"14px 24px",borderRadius:10}}>Segui MeteoIAttualità</a>
   </section>;
@@ -335,18 +335,6 @@ function MappaItalia({riga,geo,onNav}){
   </div>;
 }
 
-function Reel({riga}){
-  const su=(u)=>u&&u.indexOf(SUPA)===0;
-  const video=su(riga.reel_url)?riga.reel_url:null, cover=su(riga.cover_url)?riga.cover_url:null;
-  const box={flex:"1 1 260px",maxWidth:340,minWidth:240,aspectRatio:"9/16",borderRadius:16,overflow:"hidden",margin:"0 auto",position:"relative",background:"linear-gradient(180deg,#1E2F52 0%,#2C4A7C 55%,#16243F 100%)"};
-  if(video) return <div style={box}><video src={video} poster={cover||undefined} controls playsInline preload="none" style={{width:"100%",height:"100%",objectFit:"cover",display:"block",background:"#000"}} aria-label="Reel del giorno con Lorenzo"/></div>;
-  return <a href={INSTAGRAM} target="_blank" rel="noopener" style={{...box,display:"flex",flexDirection:"column",justifyContent:"space-between",padding:20,color:"#fff",textDecoration:"none",backgroundImage:cover?"url("+cover+")":box.background,backgroundSize:"cover",backgroundPosition:"center"}}>
-    <span style={{fontSize:13,fontWeight:700,letterSpacing:".12em",color:M.gold}}>REEL DEL GIORNO</span>
-    <span style={{alignSelf:"center",width:72,height:72,borderRadius:"50%",background:"rgba(255,255,255,.92)",display:"flex",alignItems:"center",justifyContent:"center"}}><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M8 5v14l11-7z" fill={M.navy}/></svg></span>
-    <span style={{fontSize:15,fontWeight:600}}>Guarda il video su Instagram</span>
-  </a>;
-}
-
 // ---------- Adesso: tempo osservato negli aeroporti (METAR), non previsto ----------
 // Lo aggiorna meteo-ora ogni 30 minuti in public.meteo_ora; qui lo si legge a parte,
 // cosi' se manca la pagina resta uguale (la sezione semplicemente non compare).
@@ -406,31 +394,29 @@ function Adesso({slug,citta,onNav}){
 
 // ---------- /meteo ----------
 function Hub({riga,archivio,geo,onNav}){
-  // quando il video va sotto al titolo (telefono), l'invito sta subito sotto al sottotitolo, da vedere senza scorrere (Nicola, 23/12/2026)
-  const affiancati=useLargo(860);
+  // sul telefono l'invito sta subito sotto al sottotitolo, da vedere senza scorrere (Nicola, 23/12/2026); su schermo largo sotto ad «Adesso».
+  // Il riquadro «Reel del giorno» non c'e' piu': i video quotidiani sono fermi dal 24/12/2026 (Andre', 25/12/2026).
+  const largo=useLargo(860);
   const g=riga.giorno;
   const titolo=riga.titolo||("Il meteo di "+dataLunga(g));
   const zone=Array.isArray(riga.zone)?riga.zone:[];
   return <React.Fragment>
-    <section style={{display:"flex",flexWrap:"wrap",gap:32,alignItems:"stretch"}}>
-      <div style={{flex:"999 1 480px",minWidth:0,display:"flex",flexDirection:"column",gap:18,justifyContent:"center"}}>
-        <span style={kicker}>Meteo · {dataLunga(g)}</span>
-        <h1 style={h1}>{titolo}</h1>
-        {riga.sottotitolo&&<p style={lead}>{riga.sottotitolo}</p>}
-        {!affiancati&&<RiceviMeteo pagina="hub" onNav={onNav}/>}
-        <div style={{display:"flex",flexWrap:"wrap",gap:12,marginTop:4}}>
-          <Link href={urlDaGiorno(g)} onNav={onNav} style={{background:M.blue,color:"#fff",textDecoration:"none",fontWeight:700,fontSize:17,padding:"14px 24px",borderRadius:10}}>Tutti i dati di oggi</Link>
-          <a href={INSTAGRAM} target="_blank" rel="noopener" style={{background:"#fff",color:M.navy,textDecoration:"none",fontWeight:700,fontSize:17,padding:"12px 22px",borderRadius:10,border:"2px solid "+M.navy}}>Segui MeteoIAttualità</a>
-          <Condividi url={urlDaGiorno(g)} testo={"Il meteo di "+dataLunga(g)+": "+titolo}/>
-        </div>
-        <span style={{fontSize:14,color:M.gray}}>Dati ItaliaMeteo-ARPAE ICON-2I ed ECMWF via Open-Meteo, aggiornati sei volte al giorno</span>
+    <section style={{display:"flex",flexDirection:"column",gap:18}}>
+      <span style={kicker}>Meteo · {dataLunga(g)}</span>
+      <h1 style={{...h1,textWrap:"balance"}}>{titolo}</h1>
+      {riga.sottotitolo&&<p style={lead}>{riga.sottotitolo}</p>}
+      {!largo&&<RiceviMeteo pagina="hub" onNav={onNav}/>}
+      <div style={{display:"flex",flexWrap:"wrap",gap:12,marginTop:4}}>
+        <Link href={urlDaGiorno(g)} onNav={onNav} style={{background:M.blue,color:"#fff",textDecoration:"none",fontWeight:700,fontSize:17,padding:"14px 24px",borderRadius:10}}>Tutti i dati di oggi</Link>
+        <a href={INSTAGRAM} target="_blank" rel="noopener" style={{background:"#fff",color:M.navy,textDecoration:"none",fontWeight:700,fontSize:17,padding:"12px 22px",borderRadius:10,border:"2px solid "+M.navy}}>Segui MeteoIAttualità</a>
+        <Condividi url={urlDaGiorno(g)} testo={"Il meteo di "+dataLunga(g)+": "+titolo}/>
       </div>
-      <Reel riga={riga}/>
+      <span style={{fontSize:14,color:M.gray}}>Dati ItaliaMeteo-ARPAE ICON-2I ed ECMWF via Open-Meteo, aggiornati sei volte al giorno</span>
     </section>
 
     <Adesso onNav={onNav}/>
 
-    {affiancati&&<RiceviMeteo pagina="hub" onNav={onNav}/>}
+    {largo&&<RiceviMeteo pagina="hub" onNav={onNav}/>}
 
     <section style={{display:"flex",flexDirection:"column",gap:18}}>
       <Intestazione titolo="L'Italia oggi" sotto="Tutte le regioni: tempo, massima e pioggia prevista"/>
