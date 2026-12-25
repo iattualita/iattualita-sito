@@ -8,6 +8,10 @@ const SERVICE_ROLE   = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 const BREVO_API_KEY  = process.env.BREVO_API_KEY || "";
 const SENDER_EMAIL   = process.env.NEWSLETTER_SENDER_EMAIL || "newsletter@iattualita.it";
 const SENDER_NAME    = process.env.NEWSLETTER_SENDER_NAME  || "Iattualità";
+// Le risposte dei lettori arrivano alla redazione, non alla casella del
+// mittente (Andre', 25/12/2026): con "Verificalo per me" chi riceve la mail
+// risponde per segnalare una notizia da controllare, e qualcuno deve leggerla.
+const REPLY_TO_EMAIL = process.env.NEWSLETTER_REPLY_TO || "redazione@iattualita.it";
 // Mittente separato per la sola email di conferma (double opt-in):
 // un indirizzo "newsletter@" e' un marcatore promozionale per Gmail e spinge
 // il messaggio nella scheda Promozioni, dove l'opt-in rischia di non essere visto.
@@ -142,7 +146,7 @@ async function brevoSend(toEmail, subject, html, text, sender, unsubUrl){
   const from = sender && sender.email ? sender : { name: SENDER_NAME, email: SENDER_EMAIL };
   const payload = {
     sender:{ name: from.name, email: from.email },
-    replyTo:{ email: from.email, name: from.name },
+    replyTo:{ email: REPLY_TO_EMAIL, name: from.name },
     to:[{ email: toEmail }],
     subject,
     htmlContent: html,

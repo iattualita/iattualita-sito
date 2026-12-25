@@ -1102,3 +1102,6 @@ export function MeteoPage({path,onNav}){
     <main id="top" style={{maxWidth:1200,margin:"0 auto",padding:"28px 18px 56px",display:"flex",flexDirection:"column",gap:44,boxSizing:"border-box"}}>{corpo}</main>
   </div>;
 }
+
+// La ricerca del comune serve anche al modulo della newsletter negli articoli (app.jsx).
+export { useComuni, normC };
