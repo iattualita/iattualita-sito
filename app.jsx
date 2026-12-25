@@ -1437,7 +1437,6 @@ function NewsletterPage({lettore,onEntrato,onSessioneScaduta,onPage}){
     <main id="top" style={{maxWidth:760,margin:"0 auto",padding:"24px 16px 8px"}}>
       <h1 style={{fontFamily:"Anton",fontSize:"clamp(26px,6vw,38px)",color:C.navy,margin:"0 0 8px",fontWeight:400,letterSpacing:.3}}>La settimana in 5 notizie</h1>
       <p style={{color:C.navySoft,fontSize:16.5,lineHeight:1.5,marginTop:0}}>Ogni domenica mattina nella tua email, verificate con i dati: cinque notizie, il numero della settimana, tre minuti di lettura. Puoi disiscriverti quando vuoi.</p>
-      <p style={{color:C.navySoft,fontSize:16.5,lineHeight:1.5}}>Preferisci il meteo? <a href="/meteo#ricevi" style={{color:C.blueDeep,fontWeight:700}}>Ricevi quello del tuo comune ogni mattina</a>.</p>
       <div style={{marginTop:18}}>
         {lettore
           ? <div style={{background:C.card,border:"1px solid "+C.line,borderRadius:16,padding:18}}>
@@ -1750,7 +1749,9 @@ function AccessoBox({variante,onEntrato,onPage,compatto}){
   const pronto=emailOk;
   // Solo a meta' articolo: chi spunta il meteo sceglie anche il comune. La
   // spunta parte vuota: il meteo del mattino e' un consenso a parte.
-  const meta=variante==="meta";
+  // Anche nella pagina Newsletter (26/12/2026, Nicola): post e storie promettono
+  // le stesse quattro cose, e chi arriva da li' deve ritrovarle e poter scegliere il comune.
+  const meta=variante==="meta"||variante==="newsletter";
   const [vuoiMeteo,setVuoiMeteo]=useState(false);
   const [com,setCom]=useState(null);
   const [q,setQ]=useState("");
