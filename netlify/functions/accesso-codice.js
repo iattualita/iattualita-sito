@@ -71,7 +71,7 @@ exports.handler = async (event) => {
 
     // Il codice nell'oggetto: sul telefono si legge gia' dalla notifica,
     // senza aprire l'app di posta e perdere la pagina che si stava leggendo.
-    await L.brevoSend(email, codice + " è il tuo codice per IAttualità", A.emailCodiceHtml(codice, !!meteo), null, L.confirmSender);
+    await L.brevoSend(email, codice + " è il tuo codice per IAttualità", A.emailCodiceHtml(codice, !!meteo, (A.guidaDaFonte(fonte) || {}).titolo), null, L.confirmSender);
     return A.risposta(200, { ok: true });
   } catch (e) {
     console.error("accesso-codice:", e && e.message);

@@ -24,6 +24,12 @@
 # Le edge function (og-meta, sitemap) vengono registrate automaticamente
 # dai file in netlify/edge-functions/.
 
+# Guida gratuita «Botti senza feriti» (26/12/2026): pagina statica, fuori dall'app.
+[[redirects]]
+  from = "/guida-botti"
+  to = "/guida-botti.html"
+  status = 200
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
