@@ -296,7 +296,7 @@ async function newsletterIscrivi(email, fonte) {
   }
   // Benvenuto solo la prima volta (benvenuto_at, migrazione 009): chi si
   // reiscrive dopo essersene andato non lo riceve di nuovo.
-  await L.inviaBenvenuto(email);
+  await L.inviaBenvenuto(email, guidaDaFonte(fonte));
   return "iscritto";
 }
 
@@ -305,16 +305,24 @@ async function newsletterStato(email) {
   return s && s.status === "confirmed" ? "iscritto" : "non_iscritto";
 }
 
+// ---------- guide gratuite ----------
+
+// Chi arriva dalla pagina di una guida lascia come fonte "guida-<nome>" o
+// "guida-<nome>:<social>": da li' si sa quale guida mettere nelle mail.
+const GUIDE = { "guida-botti": { titolo: "Botti senza feriti", file: "/guide/botti-senza-feriti.pdf" } };
+const guidaDaFonte = (fonte) => GUIDE[String(fonte || "").split(":")[0]] || null;
+
 // ---------- email con il codice ----------
 
 // Stesso stile spoglio della mail di conferma della newsletter: niente
 // immagini ne' pulsanti, perche' sono i segnali che spingono un messaggio
 // nella scheda Promozioni, dove un codice da usare subito non va visto tardi.
-function emailCodiceHtml(codice, perMeteo) {
-  return `<p>${perMeteo ? "Ecco il codice per ricevere il meteo del tuo comune ogni mattina:" : "Ecco il tuo codice per entrare su IAttualità:"}</p>
+// guida: il titolo della guida gratuita, per chi ha chiesto il codice da li' (vedi GUIDE)
+function emailCodiceHtml(codice, perMeteo, guida) {
+  return `<p>${guida ? "Ecco il codice per scaricare la guida «" + guida + "»:" : perMeteo ? "Ecco il codice per ricevere il meteo del tuo comune ogni mattina:" : "Ecco il tuo codice per entrare su IAttualità:"}</p>
 <p style="font-size:28px;font-weight:bold;letter-spacing:6px;font-family:Arial,Helvetica,sans-serif">${codice}</p>
 <p>Scrivilo nella pagina che hai aperto. Vale 30 minuti.</p>
-<p>Se non sei stato tu a chiederlo, ignora questa email: ${perMeteo ? "senza il codice non riceverai niente." : "senza il codice nessuno può entrare con il tuo indirizzo."}</p>`;
+<p>Se non sei stato tu a chiederlo, ignora questa email: ${perMeteo || guida ? "senza il codice non riceverai niente." : "senza il codice nessuno può entrare con il tuo indirizzo."}</p>`;
 }
 
 module.exports = {
@@ -327,5 +335,5 @@ module.exports = {
   codiceSalva, codiceLeggi, codiceTentativo, codiceConsuma, codiceCancella, codiciPulizia, chiaveIp,
   lettoreAccesso, lettorePerId, lettoreCancella, articoloCompleto,
   newsletterIscrivi, newsletterStato,
-  emailCodiceHtml
+  guidaDaFonte, emailCodiceHtml
 };

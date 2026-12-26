@@ -203,7 +203,8 @@ function promemoriaEmailHtml(token){
 //
 // Non blocca mai chi la chiama: se qualcosa va storto si scrive nei log e
 // l'iscrizione resta valida.
-function benvenutoHtml(entraUrl, unsubUrl){
+// guida (facoltativa): { titolo, file }, per chi si e' iscritto scaricando una guida gratuita.
+function benvenutoHtml(entraUrl, unsubUrl, guida){
   const p = (t) => '<p style="margin:0 0 14px;font-size:16px;line-height:1.6;color:#2A3A57">' + t + '</p>';
   const voce = (titolo, testo) => '<tr><td style="padding:0 0 14px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#2A3A57">'
     + '<b style="color:#16243F">' + titolo + '</b><br>' + testo + '</td></tr>';
@@ -214,6 +215,7 @@ function benvenutoHtml(entraUrl, unsubUrl){
     + '<tr><td style="padding:0 12px;font-family:Arial,Helvetica,sans-serif">'
     + p('Ciao,')
     + p('grazie per esserti iscritto. Da oggi fai parte dei lettori di IAttualit&agrave;: informazione indipendente, verificata con i dati. Ecco cosa ti arriva.')
+    + (guida ? p('<b style="color:#16243F">La tua guida, da tenere:</b> <a href="' + conUtm(SITE_URL + guida.file) + '" style="color:#2C5AA0">' + guida.titolo + ' (PDF)</a>. Le prossime guide gratuite ti arrivano a questo indirizzo.') : '')
     + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
     + voce('Tutti gli articoli interi sul sito', 'Sei gi&agrave; dentro: leggi tutto, senza limiti.')
     + voce('Ogni domenica, la settimana in 5 notizie', 'Verificate con i dati, tre minuti di lettura. I link agli articoli ti fanno entrare sul sito direttamente, senza codice.')
@@ -229,7 +231,7 @@ function benvenutoHtml(entraUrl, unsubUrl){
     + '</td></tr></table></td></tr></table></body></html>';
 }
 
-async function inviaBenvenuto(email){
+async function inviaBenvenuto(email, guida){
   try{
     // Prenotazione atomica: riesce solo per un iscritto confermato che non
     // l'ha ancora ricevuto. Se la colonna non esiste (009 non eseguita)
@@ -243,7 +245,7 @@ async function inviaBenvenuto(email){
     const s = (await r.json())[0];
     if(!s) return false; // gia' accolto, o non confermato
     const unsub = FN + "/unsubscribe?token=" + s.token;
-    await brevoSend(s.email, "Benvenuto in IAttualità", benvenutoHtml(linkEntra(s.id, "/"), unsub), null, null, unsub);
+    await brevoSend(s.email, "Benvenuto in IAttualità", benvenutoHtml(linkEntra(s.id, "/"), unsub, guida), null, null, unsub);
     return true;
   }catch(e){
     console.warn("benvenuto: invio non riuscito:", e && e.message);

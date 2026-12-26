@@ -72,3 +72,12 @@
 # cambia solo quando cambi quella. Una settimana di cache e' prudente.
 /vendor/*
   Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+# Guide in PDF e le loro pagine: se si corregge una guida cambia il file, quindi cache di un giorno
+/guide/*
+  Cache-Control: public, max-age=86400
+  X-Robots-Tag: noindex
+/guide/botti/og.jpg
+  Cache-Control: public, max-age=86400
+/guida-botti.js
+  Cache-Control: no-cache

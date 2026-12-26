@@ -1171,6 +1171,11 @@ export const config = {
     "/redazione.js",
     "/domenica.html", // la newsletter della domenica, da guardare e cambiare dal telefono
     "/domenica.js",
+    "/guida-botti", // guida gratuita «Botti senza feriti»: pagina statica: mail, codice e poi la guida
+    "/guida-botti/",
+    "/guida-botti.html",
+    "/guida-botti.js",
+    "/guide/*",
     "/vendor/*",
     "/favicon.ico",
     "/favicon-192.png",

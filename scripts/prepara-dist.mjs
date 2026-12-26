@@ -35,6 +35,9 @@ const DA_PUBBLICARE = [
   "meteo-mappe.json",  // contorni delle regioni per /meteo (scripts/meteo-mappe.py)
   "meteo-comuni.json", // i 7.894 comuni per ricerca e pagine (scripts/meteo-comuni.py)
   "meteo-comuni-punti.json", // coordinate dei comuni, per riempire la tabella meteo_comuni
+  "guida-botti.html",  // /guida-botti: la guida «Botti senza feriti», link del messaggio privato di chi commenta GUIDA
+  "guida-botti.js",
+  "guide",             // cartella intera: i PDF delle guide e le loro pagine come immagini
   "vendor" // cartella intera: React e ReactDOM
 ];
 
