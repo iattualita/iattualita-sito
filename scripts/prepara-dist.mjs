@@ -37,6 +37,8 @@ const DA_PUBBLICARE = [
   "meteo-comuni-punti.json", // coordinate dei comuni, per riempire la tabella meteo_comuni
   "guida-botti.html",  // /guida-botti: la guida «Botti senza feriti», link del messaggio privato di chi commenta GUIDA
   "guida-botti.js",
+  "guida-banca.html",  // /guida-banca: la guida «È davvero la banca?», stesso giro di /guida-botti
+  "guida-banca.js",
   "guide",             // cartella intera: i PDF delle guide e le loro pagine come immagini
   "vendor" // cartella intera: React e ReactDOM
 ];

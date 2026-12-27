@@ -88,6 +88,7 @@ export default async function handler(request) {
   urls.push({ loc: SITE + "/archivio", changefreq: "daily", priority: "0.6" });
   urls.push({ loc: SITE + "/newsletter", changefreq: "monthly", priority: "0.5" });
   urls.push({ loc: SITE + "/guida-botti", changefreq: "monthly", priority: "0.6" }); // guida gratuita «Botti senza feriti»
+  urls.push({ loc: SITE + "/guida-banca", changefreq: "monthly", priority: "0.6" }); // guida gratuita «È davvero la banca?»
   // Contatti conta piu' delle altre: per una testata e' la prova di essere
   // raggiungibile, ed e' tra i segnali che Google News guarda.
   urls.push({ loc: SITE + "/contatti", changefreq: "monthly", priority: "0.6" });
