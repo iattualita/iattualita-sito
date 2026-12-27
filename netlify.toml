@@ -30,6 +30,12 @@
   to = "/guida-botti.html"
   status = 200
 
+# Guida gratuita «È davvero la banca?» (27/12/2026): come sopra.
+[[redirects]]
+  from = "/guida-banca"
+  to = "/guida-banca.html"
+  status = 200
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

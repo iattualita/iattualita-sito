@@ -79,5 +79,9 @@
   X-Robots-Tag: noindex
 /guide/botti/og.jpg
   Cache-Control: public, max-age=86400
+/guide/banca/og.jpg
+  Cache-Control: public, max-age=86400
 /guida-botti.js
+  Cache-Control: no-cache
+/guida-banca.js
   Cache-Control: no-cache

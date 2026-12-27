@@ -1175,6 +1175,10 @@ export const config = {
     "/guida-botti/",
     "/guida-botti.html",
     "/guida-botti.js",
+    "/guida-banca", // guida gratuita «È davvero la banca?»: come /guida-botti
+    "/guida-banca/",
+    "/guida-banca.html",
+    "/guida-banca.js",
     "/guide/*",
     "/vendor/*",
     "/favicon.ico",
