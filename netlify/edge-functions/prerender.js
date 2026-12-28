@@ -1179,6 +1179,10 @@ export const config = {
     "/guida-banca/",
     "/guida-banca.html",
     "/guida-banca.js",
+    "/guida-capodanno", // guida gratuita «Capodanno senza paura»: come /guida-botti
+    "/guida-capodanno/",
+    "/guida-capodanno.html",
+    "/guida-capodanno.js",
     "/guide/*",
     "/vendor/*",
     "/favicon.ico",

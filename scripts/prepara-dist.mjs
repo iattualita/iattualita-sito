@@ -39,6 +39,8 @@ const DA_PUBBLICARE = [
   "guida-botti.js",
   "guida-banca.html",  // /guida-banca: la guida «È davvero la banca?», stesso giro di /guida-botti
   "guida-banca.js",
+  "guida-capodanno.html",  // /guida-capodanno: la guida «Capodanno senza paura», stesso giro di /guida-botti
+  "guida-capodanno.js",
   "guide",             // cartella intera: i PDF delle guide e le loro pagine come immagini
   "vendor" // cartella intera: React e ReactDOM
 ];

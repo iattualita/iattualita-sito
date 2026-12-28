@@ -311,7 +311,8 @@ async function newsletterStato(email) {
 // "guida-<nome>:<social>": da li' si sa quale guida mettere nelle mail.
 const GUIDE = {
   "guida-botti": { titolo: "Botti senza feriti", file: "/guide/botti-senza-feriti.pdf" },
-  "guida-banca": { titolo: "È davvero la banca?", file: "/guide/finta-banca.pdf" }
+  "guida-banca": { titolo: "È davvero la banca?", file: "/guide/finta-banca.pdf" },
+  "guida-capodanno": { titolo: "Capodanno senza paura", file: "/guide/capodanno-senza-paura.pdf" }
 };
 const guidaDaFonte = (fonte) => GUIDE[String(fonte || "").split(":")[0]] || null;
 
