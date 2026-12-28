@@ -1717,7 +1717,8 @@ const TESTI_ACCESSO={
 };
 // Nel periodo in cui gli articoli sono aperti a tutti non si puo' promettere
 // "gli articoli interi" in cambio dell'iscrizione: si leggono gia'.
-const POPUP_APERTO={titolo:"La settimana in 5 notizie",testo:"Ogni domenica mattina, verificate con i dati. Tre minuti e sai cosa è successo."};
+// Dal 28/12/2026 il popup mostra tutto quello che si riceve, non solo la domenica.
+const POPUP_APERTO={titolo:null,testo:null};
 
 // Cosa riceve chi si iscrive: l'elenco del riquadro a meta' articolo (Andre',
 // 25/12/2026: "non l'elenco delle notizie, ma l'elenco di cosa offriamo").
@@ -1727,6 +1728,15 @@ const OFFERTA=[
   "Il meteo della settimana in anteprima, la domenica sera",
   "Il meteo e le allerte del tuo comune, se lo indichi qui sotto",
   "«Verificalo per me»: rispondi alle nostre mail con una notizia, la controlliamo noi"
+];
+
+// Nel popup le stesse cose, piu' corte: sul telefono deve stare in una schermata.
+const OFFERTA_POPUP=[
+  "Le 5 notizie della settimana, la domenica alle 8",
+  "Il meteo della settimana in anteprima, la domenica sera",
+  "Il meteo e le allerte del tuo comune, ogni mattina",
+  "«Verificalo per me»: ci mandi una notizia, la controlliamo noi",
+  "Le nostre guide pratiche in PDF, appena escono"
 ];
 
 // Il modulo in due passi: email, poi codice. Lo stesso ovunque (fine
@@ -1751,7 +1761,8 @@ function AccessoBox({variante,onEntrato,onPage,compatto}){
   // spunta parte vuota: il meteo del mattino e' un consenso a parte.
   // Anche nella pagina Newsletter (26/12/2026, Nicola): post e storie promettono
   // le stesse quattro cose, e chi arriva da li' deve ritrovarle e poter scegliere il comune.
-  const meta=variante==="meta"||variante==="newsletter";
+  const popup=aperto&&variante==="popup";
+  const meta=variante==="meta"||variante==="newsletter"||popup;
   const [vuoiMeteo,setVuoiMeteo]=useState(false);
   const [com,setCom]=useState(null);
   const [q,setQ]=useState("");
@@ -1783,12 +1794,12 @@ function AccessoBox({variante,onEntrato,onPage,compatto}){
   };
 
   return (
-    <div style={{background:C.card,border:"1px solid "+C.line,borderRadius:16,padding:compatto?"4px 0 0":"20px 18px 22px",...(compatto?{border:"none",background:"transparent"}:{}),...(meta?{overflow:"hidden"}:{})}}>
-      {meta&&passo==="email"&&<div style={{background:C.navy,color:"#fff",margin:"-20px -18px 16px",padding:"18px 18px 16px"}}>
-        <div style={{fontSize:12,fontWeight:700,letterSpacing:2,color:C.amber,marginBottom:6}}>GRATIS · UNA SOLA ISCRIZIONE</div>
+    <div style={{background:C.card,border:"1px solid "+C.line,borderRadius:16,padding:popup&&passo!=="email"?"4px 34px 0 0":compatto?"4px 0 0":"20px 18px 22px",...(compatto?{border:"none",background:"transparent"}:{}),...(meta&&!popup?{overflow:"hidden"}:{})}}>
+      {meta&&passo==="email"&&<div style={{background:C.navy,color:"#fff",margin:popup?"-22px -20px 16px":"-20px -18px 16px",padding:popup?"20px 48px 18px 20px":"18px 18px 16px",borderRadius:popup?"18px 18px 0 0":0}}>
+        <div style={{fontSize:12,fontWeight:700,letterSpacing:2,color:C.amber,marginBottom:6}}>{popup?"UNA SOLA ISCRIZIONE":"GRATIS · UNA SOLA ISCRIZIONE"}</div>
         <div style={{fontFamily:"Anton",fontSize:24,lineHeight:1.1,marginBottom:12}}>Cosa ricevi da IAttualità</div>
         <ul style={{listStyle:"none",margin:0,padding:0,display:"flex",flexDirection:"column",gap:9}}>
-          {OFFERTA.map((v,i)=><li key={i} style={{display:"flex",gap:10,alignItems:"flex-start",fontSize:15,fontWeight:600,lineHeight:1.3}}>
+          {(popup?OFFERTA_POPUP:OFFERTA).map((v,i)=><li key={i} style={{display:"flex",gap:10,alignItems:"flex-start",fontSize:15,fontWeight:600,lineHeight:1.3}}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={C.amber} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{flex:"none",marginTop:2}}><path d="M4 12.5l5 5L20 6.5"/></svg>
             <span>{v}</span>
           </li>)}
@@ -1824,8 +1835,8 @@ function AccessoBox({variante,onEntrato,onPage,compatto}){
                     </div>)}
               </div>}
               {err&&<div role="alert" style={erroreStyle}>{err}</div>}
-              <button onClick={chiediCodice} disabled={!pronto||busy} style={{...bottoneStyle(pronto&&!busy)}}>{busy?"Invio del codice…":meta?"Iscriviti gratis":"Iscriviti e ricevi il codice"}</button>
-              <p style={{fontSize:12.5,color:C.gray,margin:0,lineHeight:1.5}}>{aperto?"Continuando ti iscrivi alla newsletter settimanale di Iattualità. Puoi disiscriverti quando vuoi dal link in ogni email.":"Continuando ti iscrivi alla newsletter settimanale di Iattualità, che serve per leggere gli articoli interi. Puoi disiscriverti quando vuoi dal link in ogni email: gli articoli torneranno visibili in anteprima."}{meta&&vuoiMeteo?" Con la spunta ricevi anche il meteo del tuo comune ogni mattina: lo fermi dal link in fondo a quelle email.":""} Niente password, niente cessione a terzi. Dettagli nella {linkPrivacy(onPage)}.</p>
+              <button onClick={chiediCodice} disabled={!pronto||busy} style={{...bottoneStyle(pronto&&!busy)}}>{busy?"Invio del codice…":popup?"Iscriviti":meta?"Iscriviti gratis":"Iscriviti e ricevi il codice"}</button>
+              <p style={{fontSize:12.5,color:C.gray,margin:0,lineHeight:1.5}}>{popup?"Continuando ti iscrivi alla newsletter di Iattualità: le mail della domenica e le guide, quando escono. Puoi disiscriverti quando vuoi dal link in ogni email.":aperto?"Continuando ti iscrivi alla newsletter settimanale di Iattualità. Puoi disiscriverti quando vuoi dal link in ogni email.":"Continuando ti iscrivi alla newsletter settimanale di Iattualità, che serve per leggere gli articoli interi. Puoi disiscriverti quando vuoi dal link in ogni email: gli articoli torneranno visibili in anteprima."}{meta&&vuoiMeteo?" Con la spunta ricevi anche il meteo del tuo comune ogni mattina: lo fermi dal link in fondo a quelle email.":""} Niente password, niente cessione a terzi. Dettagli nella {linkPrivacy(onPage)}.</p>
             </div>
           </React.Fragment>
         : <div style={{display:"flex",flexDirection:"column",gap:12}}>
@@ -1918,9 +1929,9 @@ function IscrizioneUnClic({onFatto}){
 function AccessoModal({variante,onClose,onEntrato,onPage}){
   useEffect(()=>{ const k=(e)=>{ if(e.key==="Escape") onClose(); }; window.addEventListener("keydown",k); return ()=>window.removeEventListener("keydown",k); },[onClose]);
   return (<div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(14,17,23,.55)",zIndex:60,display:"flex",alignItems:"center",justifyContent:"center",padding:16,overflowY:"auto"}}>
-    <div role="dialog" aria-modal="true" aria-label={variante==="popup"?(tuttiAperti()?"La settimana in 5 notizie":"Leggi Iattualità per intero"):"Accedi o iscriviti"} onClick={e=>e.stopPropagation()} style={{width:"100%",maxWidth:420,background:C.card,borderRadius:18,padding:"18px 20px 20px",position:"relative",margin:"auto"}}>
-      <button onClick={onClose} aria-label="Chiudi" style={{position:"absolute",top:10,right:10,background:"none",border:"none",cursor:"pointer",padding:6,display:"flex"}}><Ic n="x" s={22} c={C.navy}/></button>
-      <div style={{paddingRight:26}}><AccessoBox variante={variante} onEntrato={onEntrato} onPage={onPage} compatto/></div>
+    <div role="dialog" aria-modal="true" aria-label={variante==="popup"?(tuttiAperti()?"Cosa ricevi da IAttualità":"Leggi Iattualità per intero"):"Accedi o iscriviti"} onClick={e=>e.stopPropagation()} style={{width:"100%",maxWidth:420,background:C.card,borderRadius:18,padding:"18px 20px 20px",position:"relative",margin:"auto"}}>
+      <button onClick={onClose} aria-label="Chiudi" style={{position:"absolute",top:10,right:10,zIndex:2,background:C.card,borderRadius:99,border:"none",cursor:"pointer",padding:6,display:"flex"}}><Ic n="x" s={22} c={C.navy}/></button>
+      <div style={{paddingRight:variante==="popup"&&tuttiAperti()?0:26}}><AccessoBox variante={variante} onEntrato={onEntrato} onPage={onPage} compatto/></div>
       {variante==="popup"&&<button onClick={onClose} style={{display:"block",margin:"14px auto 0",background:"none",border:"none",color:C.gray,fontSize:13.5,fontWeight:600,cursor:"pointer",fontFamily:"Barlow"}}>Non ora, continuo a guardare</button>}
     </div>
   </div>);
