@@ -36,6 +36,12 @@
   to = "/guida-banca.html"
   status = 200
 
+# Guida gratuita «Capodanno senza paura», animali e neonati (28/12/2026): come sopra.
+[[redirects]]
+  from = "/guida-capodanno"
+  to = "/guida-capodanno.html"
+  status = 200
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

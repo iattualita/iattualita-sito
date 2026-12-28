@@ -43,6 +43,10 @@ const chiama = (f, corpo) => require(path.join(FN, f)).handler({ httpMethod: "PO
   check("la guida sulla finta banca ha il suo PDF e tutte le pagine", banca && fs.existsSync(path.join(ROOT, banca.file)) && Array.from({ length: 20 }, (_, i) => String(i + 1).padStart(2, "0")).every((n) => fs.existsSync(path.join(ROOT, "guide", "banca", n + ".webp"))));
   const hb = fs.readFileSync(path.join(ROOT, "guida-banca.html"), "utf8");
   check("  ^ e la pagina chiede il consenso allo stesso modo", /id="accetto" required>/.test(hb) && hb.includes("prossime guide gratuite") && hb.includes('href="/privacy"') && hb.includes("/guide/finta-banca.pdf"));
+  const capo = A.guidaDaFonte("guida-capodanno:instagram");
+  check("la guida di Capodanno ha il suo PDF e tutte le pagine", capo && fs.existsSync(path.join(ROOT, capo.file)) && Array.from({ length: 15 }, (_, i) => String(i + 1).padStart(2, "0")).every((n) => fs.existsSync(path.join(ROOT, "guide", "capodanno", n + ".webp"))));
+  const hc = fs.readFileSync(path.join(ROOT, "guida-capodanno.html"), "utf8");
+  check("  ^ e la pagina chiede il consenso allo stesso modo", /id="accetto" required>/.test(hc) && hc.includes("prossime guide gratuite") && hc.includes('href="/privacy"') && hc.includes("/guide/capodanno-senza-paura.pdf"));
   const h = fs.readFileSync(path.join(ROOT, "guida-botti.html"), "utf8");
   check("la casella non e' gia' spuntata, e dice newsletter e guide", /id="accetto" required>/.test(h) && h.includes("newsletter") && h.includes("prossime guide gratuite") && h.includes('href="/privacy"'));
   const k = esiti.filter((x) => !x).length;
