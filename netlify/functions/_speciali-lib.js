@@ -267,6 +267,8 @@ async function sendTest(id, email) {
 // Anteprima del meteo, la domenica sera (22/12/2026). La funzione Supabase «anteprima-meteo» prepara l'invio come bozza
 // con programmato_il; qui lo si spedisce quando l'ora e' arrivata. Finestra di 3 ore: un'anteprima vecchia non parte mai.
 // Se nelle ultime 12 ore la redazione ha gia' mandato a mano un invio con video, non se ne manda un secondo.
+// Con senzaVideo (30/12/2026, speciali-cron.mjs) si guardano solo i messaggi senza video: guide e avvisi, in qualunque giorno.
+// Le due strade restano separate: l'anteprima del meteo ha sempre il video.
 const FINESTRA_MS = 3 * 3600 * 1000;
 async function runScheduled(opts) {
   const o = opts || {};
@@ -277,9 +279,11 @@ async function runScheduled(opts) {
     if (!r.ok) throw await L.sbError("db select", r);
     return r.json();
   };
-  const recenti = await leggi("status=eq.sent&video_path=not.is.null&sent_at=gte." + iso(ora - 12 * 3600 * 1000) + "&select=id&limit=1");
-  if (recenti.length) return { esito: "gia_inviato", id: recenti[0].id };
-  const pronti = await leggi("status=in.(draft,sending)&programmato_il=lte." + iso(ora) + "&programmato_il=gte." + iso(ora - FINESTRA_MS) + "&select=id&order=programmato_il.desc&limit=1");
+  if (!o.senzaVideo) {
+    const recenti = await leggi("status=eq.sent&video_path=not.is.null&sent_at=gte." + iso(ora - 12 * 3600 * 1000) + "&select=id&limit=1");
+    if (recenti.length) return { esito: "gia_inviato", id: recenti[0].id };
+  }
+  const pronti = await leggi("status=in.(draft,sending)&programmato_il=lte." + iso(ora) + "&programmato_il=gte." + iso(ora - FINESTRA_MS) + (o.senzaVideo ? "&video_path=is.null" : "") + "&select=id,subject,programmato_il&order=programmato_il.desc&limit=1");
   if (!pronti.length) return { esito: "niente" };
   const id = pronti[0].id, fine = Date.now() + (o.budgetMs || 20000);
   let inviate = 0, fallite = 0, out;
@@ -289,7 +293,7 @@ async function runScheduled(opts) {
     fallite += out.failed || 0;
     if (!out.sent || out.done || !out.delivered || Date.now() > fine) break;
   }
-  return { esito: out.done ? "inviato" : "incompleto", id, inviate, fallite, motivo: out.reason };
+  return { esito: out.done ? "inviato" : "incompleto", id, oggetto: pronti[0].subject, programmato_il: pronti[0].programmato_il, inviate, fallite, motivo: out.reason };
 }
 
 module.exports = {
