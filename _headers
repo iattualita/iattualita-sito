@@ -83,9 +83,13 @@
   Cache-Control: public, max-age=86400
 /guide/capodanno/og.jpg
   Cache-Control: public, max-age=86400
+/guide/monossido/og.jpg
+  Cache-Control: public, max-age=86400
 /guida-botti.js
   Cache-Control: no-cache
 /guida-banca.js
   Cache-Control: no-cache
 /guida-capodanno.js
+  Cache-Control: no-cache
+/guida-monossido.js
   Cache-Control: no-cache

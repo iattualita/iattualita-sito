@@ -312,7 +312,8 @@ async function newsletterStato(email) {
 const GUIDE = {
   "guida-botti": { titolo: "Botti senza feriti", file: "/guide/botti-senza-feriti.pdf" },
   "guida-banca": { titolo: "È davvero la banca?", file: "/guide/finta-banca.pdf" },
-  "guida-capodanno": { titolo: "Capodanno senza paura", file: "/guide/capodanno-senza-paura.pdf" }
+  "guida-capodanno": { titolo: "Capodanno senza paura", file: "/guide/capodanno-senza-paura.pdf" },
+  "guida-monossido": { titolo: "Monossido: il gas che non si vede", file: "/guide/monossido-il-gas-che-non-si-vede.pdf" }
 };
 const guidaDaFonte = (fonte) => GUIDE[String(fonte || "").split(":")[0]] || null;
 

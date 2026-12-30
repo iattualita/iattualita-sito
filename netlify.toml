@@ -42,6 +42,12 @@
   to = "/guida-capodanno.html"
   status = 200
 
+# Guida gratuita «Monossido: il gas che non si vede» (30/12/2026): come sopra.
+[[redirects]]
+  from = "/guida-monossido"
+  to = "/guida-monossido.html"
+  status = 200
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

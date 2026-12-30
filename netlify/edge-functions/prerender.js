@@ -1183,6 +1183,10 @@ export const config = {
     "/guida-capodanno/",
     "/guida-capodanno.html",
     "/guida-capodanno.js",
+    "/guida-monossido", // guida gratuita «Monossido: il gas che non si vede»: come /guida-botti
+    "/guida-monossido/",
+    "/guida-monossido.html",
+    "/guida-monossido.js",
     "/guide/*",
     "/vendor/*",
     "/favicon.ico",

@@ -90,6 +90,7 @@ export default async function handler(request) {
   urls.push({ loc: SITE + "/guida-botti", changefreq: "monthly", priority: "0.6" }); // guida gratuita «Botti senza feriti»
   urls.push({ loc: SITE + "/guida-banca", changefreq: "monthly", priority: "0.6" }); // guida gratuita «È davvero la banca?»
   urls.push({ loc: SITE + "/guida-capodanno", changefreq: "monthly", priority: "0.6" }); // guida gratuita «Capodanno senza paura»
+  urls.push({ loc: SITE + "/guida-monossido", changefreq: "monthly", priority: "0.6" }); // guida gratuita «Monossido: il gas che non si vede»
   // Contatti conta piu' delle altre: per una testata e' la prova di essere
   // raggiungibile, ed e' tra i segnali che Google News guarda.
   urls.push({ loc: SITE + "/contatti", changefreq: "monthly", priority: "0.6" });
