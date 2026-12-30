@@ -47,6 +47,10 @@ const chiama = (f, corpo) => require(path.join(FN, f)).handler({ httpMethod: "PO
   check("la guida di Capodanno ha il suo PDF e tutte le pagine", capo && fs.existsSync(path.join(ROOT, capo.file)) && Array.from({ length: 15 }, (_, i) => String(i + 1).padStart(2, "0")).every((n) => fs.existsSync(path.join(ROOT, "guide", "capodanno", n + ".webp"))));
   const hc = fs.readFileSync(path.join(ROOT, "guida-capodanno.html"), "utf8");
   check("  ^ e la pagina chiede il consenso allo stesso modo", /id="accetto" required>/.test(hc) && hc.includes("prossime guide gratuite") && hc.includes('href="/privacy"') && hc.includes("/guide/capodanno-senza-paura.pdf"));
+  const mono = A.guidaDaFonte("guida-monossido:instagram");
+  check("la guida sul monossido ha il suo PDF e tutte le pagine", mono && fs.existsSync(path.join(ROOT, mono.file)) && Array.from({ length: 9 }, (_, i) => String(i + 1).padStart(2, "0")).every((n) => fs.existsSync(path.join(ROOT, "guide", "monossido", n + ".webp"))));
+  const hm = fs.readFileSync(path.join(ROOT, "guida-monossido.html"), "utf8");
+  check("  ^ e la pagina chiede il consenso allo stesso modo", /id="accetto" required>/.test(hm) && hm.includes("prossime guide gratuite") && hm.includes('href="/privacy"') && hm.includes("/guide/monossido-il-gas-che-non-si-vede.pdf"));
   const h = fs.readFileSync(path.join(ROOT, "guida-botti.html"), "utf8");
   check("la casella non e' gia' spuntata, e dice newsletter e guide", /id="accetto" required>/.test(h) && h.includes("newsletter") && h.includes("prossime guide gratuite") && h.includes('href="/privacy"'));
   const k = esiti.filter((x) => !x).length;
