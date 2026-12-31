@@ -1730,7 +1730,8 @@ const OFFERTA=[
   "«Verificalo per me»: rispondi alle nostre mail con una notizia, la controlliamo noi"
 ];
 
-// Nel popup le stesse cose, piu' corte: sul telefono deve stare in una schermata.
+// Nel popup e nella pagina Newsletter (31/12/2026: le storie promettono anche le
+// guide) l'elenco completo, piu' corto: sul telefono deve stare in una schermata.
 const OFFERTA_POPUP=[
   "Le 5 notizie della settimana, la domenica alle 8",
   "Il meteo della settimana in anteprima, la domenica sera",
@@ -1760,8 +1761,9 @@ function AccessoBox({variante,onEntrato,onPage,compatto}){
   // Solo a meta' articolo: chi spunta il meteo sceglie anche il comune. La
   // spunta parte vuota: il meteo del mattino e' un consenso a parte.
   // Anche nella pagina Newsletter (26/12/2026, Nicola): post e storie promettono
-  // le stesse quattro cose, e chi arriva da li' deve ritrovarle e poter scegliere il comune.
+  // le stesse cose, e chi arriva da li' deve ritrovarle e poter scegliere il comune.
   const popup=aperto&&variante==="popup";
+  const conGuide=popup||variante==="newsletter";
   const meta=variante==="meta"||variante==="newsletter"||popup;
   const [vuoiMeteo,setVuoiMeteo]=useState(false);
   const [com,setCom]=useState(null);
@@ -1799,7 +1801,7 @@ function AccessoBox({variante,onEntrato,onPage,compatto}){
         <div style={{fontSize:12,fontWeight:700,letterSpacing:2,color:C.amber,marginBottom:6}}>{popup?"UNA SOLA ISCRIZIONE":"GRATIS · UNA SOLA ISCRIZIONE"}</div>
         <div style={{fontFamily:"Anton",fontSize:24,lineHeight:1.1,marginBottom:12}}>Cosa ricevi da IAttualità</div>
         <ul style={{listStyle:"none",margin:0,padding:0,display:"flex",flexDirection:"column",gap:9}}>
-          {(popup?OFFERTA_POPUP:OFFERTA).map((v,i)=><li key={i} style={{display:"flex",gap:10,alignItems:"flex-start",fontSize:15,fontWeight:600,lineHeight:1.3}}>
+          {(conGuide?OFFERTA_POPUP:OFFERTA).map((v,i)=><li key={i} style={{display:"flex",gap:10,alignItems:"flex-start",fontSize:15,fontWeight:600,lineHeight:1.3}}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={C.amber} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{flex:"none",marginTop:2}}><path d="M4 12.5l5 5L20 6.5"/></svg>
             <span>{v}</span>
           </li>)}
@@ -1836,7 +1838,7 @@ function AccessoBox({variante,onEntrato,onPage,compatto}){
               </div>}
               {err&&<div role="alert" style={erroreStyle}>{err}</div>}
               <button onClick={chiediCodice} disabled={!pronto||busy} style={{...bottoneStyle(pronto&&!busy)}}>{busy?"Invio del codice…":popup?"Iscriviti":meta?"Iscriviti gratis":"Iscriviti e ricevi il codice"}</button>
-              <p style={{fontSize:12.5,color:C.gray,margin:0,lineHeight:1.5}}>{popup?"Continuando ti iscrivi alla newsletter di Iattualità: le mail della domenica e le guide, quando escono. Puoi disiscriverti quando vuoi dal link in ogni email.":aperto?"Continuando ti iscrivi alla newsletter settimanale di Iattualità. Puoi disiscriverti quando vuoi dal link in ogni email.":"Continuando ti iscrivi alla newsletter settimanale di Iattualità, che serve per leggere gli articoli interi. Puoi disiscriverti quando vuoi dal link in ogni email: gli articoli torneranno visibili in anteprima."}{meta&&vuoiMeteo?" Con la spunta ricevi anche il meteo del tuo comune ogni mattina: lo fermi dal link in fondo a quelle email.":""} Niente password, niente cessione a terzi. Dettagli nella {linkPrivacy(onPage)}.</p>
+              <p style={{fontSize:12.5,color:C.gray,margin:0,lineHeight:1.5}}>{conGuide?"Continuando ti iscrivi alla newsletter di Iattualità: le mail della domenica e le guide, quando escono. Puoi disiscriverti quando vuoi dal link in ogni email.":aperto?"Continuando ti iscrivi alla newsletter settimanale di Iattualità. Puoi disiscriverti quando vuoi dal link in ogni email.":"Continuando ti iscrivi alla newsletter settimanale di Iattualità, che serve per leggere gli articoli interi. Puoi disiscriverti quando vuoi dal link in ogni email: gli articoli torneranno visibili in anteprima."}{meta&&vuoiMeteo?" Con la spunta ricevi anche il meteo del tuo comune ogni mattina: lo fermi dal link in fondo a quelle email.":""} Niente password, niente cessione a terzi. Dettagli nella {linkPrivacy(onPage)}.</p>
             </div>
           </React.Fragment>
         : <div style={{display:"flex",flexDirection:"column",gap:12}}>
